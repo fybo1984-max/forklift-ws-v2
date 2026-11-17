@@ -1,0 +1,3 @@
+最小导航链预检通过；未创建ROS图、未打开CAN
+
+CAN TX unchanged {'can_steering': '37871', 'can_drive_lift': '92804'}

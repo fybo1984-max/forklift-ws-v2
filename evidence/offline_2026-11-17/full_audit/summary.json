@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-17",
+  "production_cpp_checked": 117,
+  "static_findings": 36,
+  "static_warning_error": 0,
+  "packages_built": 10,
+  "package_tests": 1066,
+  "package_test_failures": 0,
+  "workspace_tests": 39,
+  "old_reports_deleted": 8,
+  "obsolete_install_links_removed": 10,
+  "current_document_lines": 1017,
+  "documentation_links_checked": 32,
+  "all_runtime_values_unchanged": true,
+  "vehicle_started": false,
+  "can_mode": "LISTEN-ONLY",
+  "both_can_tx_packets": 0,
+  "unresolved": [
+    "navigation localization-quality output gap deferred per user instruction",
+    "return localization failure root cause",
+    "precision docking retries and hunting",
+    "fixed-version repeat and general obstacle acceptance"
+  ]
+}

@@ -1,0 +1,19 @@
+Running main() from /opt/ros/humble/src/gtest_vendor/src/gtest_main.cc
+[==========] Running 5 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 5 tests from TransferSafetyPipeline
+[ RUN      ] TransferSafetyPipeline.OccludedPickupAndDropoffPauseForObstacleAndResumeSameTravel
+[       OK ] TransferSafetyPipeline.OccludedPickupAndDropoffPauseForObstacleAndResumeSameTravel (13 ms)
+[ RUN      ] TransferSafetyPipeline.HalfSecondPoseDelayAtCurrentLowSpeedRemainsBounded
+[       OK ] TransferSafetyPipeline.HalfSecondPoseDelayAtCurrentLowSpeedRemainsBounded (14 ms)
+[ RUN      ] TransferSafetyPipeline.DesiredDirectionClearsRearHoldWhileOwnerBlocksFrontHazard
+[       OK ] TransferSafetyPipeline.DesiredDirectionClearsRearHoldWhileOwnerBlocksFrontHazard (0 ms)
+[ RUN      ] TransferSafetyPipeline.ParkingBearingRefreshStartsNewSequenceInNewOwnerEpoch
+[       OK ] TransferSafetyPipeline.ParkingBearingRefreshStartsNewSequenceInNewOwnerEpoch (8 ms)
+[ RUN      ] TransferSafetyPipeline.FinalPivotSuccessStillRequiresFinalParkingPosition
+[       OK ] TransferSafetyPipeline.FinalPivotSuccessStillRequiresFinalParkingPosition (7 ms)
+[----------] 5 tests from TransferSafetyPipeline (42 ms total)
+
+[----------] Global test environment tear-down
+[==========] 5 tests from 1 test suite ran. (42 ms total)
+[  PASSED  ] 5 tests.

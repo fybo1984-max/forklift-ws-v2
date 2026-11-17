@@ -1,0 +1,50 @@
+{
+  "recorded_at": "2026-11-17T16:15:19.160755+08:00",
+  "route": "4→1取→2放→1取→3放→4",
+  "same_process_complete": true,
+  "duration_s": 865.7193665504456,
+  "final_snapshot": {
+    "format_version": 4,
+    "current_step": 5,
+    "action_progress": 0,
+    "task_epoch": 6,
+    "revision": 53,
+    "state": "complete",
+    "recovery_boundary": "reversible",
+    "load_state": "empty",
+    "plan": [
+      {
+        "station_id": 1,
+        "operation": "pickup"
+      },
+      {
+        "station_id": 2,
+        "operation": "dropoff"
+      },
+      {
+        "station_id": 1,
+        "operation": "pickup"
+      },
+      {
+        "station_id": 3,
+        "operation": "dropoff"
+      },
+      {
+        "station_id": 4,
+        "operation": "navigation"
+      }
+    ]
+  },
+  "park_20s_passed": true,
+  "can_listen_only_after_exit": true,
+  "precision_retries": 1,
+  "maintenance_restart_during_cycle": false,
+  "manual_motion_during_cycle": false,
+  "configuration_sha256": {
+    "vehicle.yaml": "ac13f0b6f5e2deb0a5e5d3e44e7e3df6a971ea9950124b230deb3c7dad51432a",
+    "sensors.yaml": "d1a069f3a4e6837a90f17f351a00c4687d08a7163ef8cd6b020c85d59ff59e37",
+    "mission.yaml": "4a3b3a6e5aa8448e78210580242a0d321f9ffe149441bb7b7356ce9270515741"
+  },
+  "previous_failed_round": "cycle_20261117_postcharge_obstacle",
+  "physical_reset_confirmed_by_user": true
+}

@@ -1,0 +1,34 @@
+[
+  {
+    "run": "cycle_20261117_restart4",
+    "baseline_park_ticks": 149,
+    "candidate_park_ticks": 86,
+    "baseline_outcomes": [
+      "retry",
+      "complete",
+      "retry"
+    ],
+    "candidate_outcomes": [
+      "retry",
+      "complete",
+      "retry"
+    ]
+  },
+  {
+    "run": "cycle_20261117_repeat_after_restart",
+    "baseline_park_ticks": 121,
+    "candidate_park_ticks": 81,
+    "baseline_outcomes": [
+      "retry",
+      "complete",
+      "retry",
+      "complete"
+    ],
+    "candidate_outcomes": [
+      "retry",
+      "complete",
+      "retry",
+      "complete"
+    ]
+  }
+]

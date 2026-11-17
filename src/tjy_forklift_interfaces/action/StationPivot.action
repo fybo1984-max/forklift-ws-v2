@@ -1,0 +1,22 @@
+# 站点Pivot只负责在已核验的安全对齐轴心上转到目标航向并回中舵轮。
+# pivot_axis_pose必须位于map坐标系；运行层只使用其position，orientation仅保留
+# 合法单位四元数以满足PoseStamped坐标契约。target_yaw_rad是唯一目标航向。
+uint64 mission_epoch
+uint64 action_token
+string station_id
+geometry_msgs/PoseStamped pivot_axis_pose
+float64 target_yaw_rad
+---
+uint64 mission_epoch
+uint64 action_token
+bool success
+# 旋转前轴心不合格或旋转中漂移超限时，父流程回到核准安全对齐点重试。
+bool alignment_retry_required
+string message
+---
+uint64 mission_epoch
+uint64 action_token
+string phase
+# 航向误差单位为弧度；轴心位移单位为米，均基于map坐标系。
+float64 yaw_error_rad
+float64 axis_displacement_m

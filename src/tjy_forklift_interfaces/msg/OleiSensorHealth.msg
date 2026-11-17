@@ -1,0 +1,59 @@
+# Receive-only OLEI channel health. header is publication time; source_stamp is
+# the most recent source-identity-matched kernel receive timestamp. Consumers
+# must also require scan_valid; a timer heartbeat never renews sensor data.
+uint8 STATE_DISABLED=0
+uint8 STATE_INACTIVE=1
+uint8 STATE_SYNCHRONIZING=2
+uint8 STATE_COLLECTING=3
+uint8 STATE_READY=4
+uint8 STATE_STALE=5
+uint8 STATE_FAULT=6
+
+uint16 REASON_NONE=0
+uint16 REASON_DISABLED=1
+uint16 REASON_LIFECYCLE_INACTIVE=2
+uint16 REASON_SOCKET_OPEN_FAILED=3
+uint16 REASON_SOCKET_IO=4
+uint16 REASON_SOURCE_IDENTITY=5
+uint16 REASON_SOURCE_STALE=6
+uint16 REASON_STARTUP_ABORTED=7
+uint16 REASON_RECEIVE_CLOCK=8
+uint16 REASON_RUNTIME_EXCEPTION=9
+uint16 REASON_PACKET_TOO_SHORT=32
+uint16 REASON_PACKET_LENGTH=33
+uint16 REASON_MAGIC=34
+uint16 REASON_VERSION=35
+uint16 REASON_MODEL=36
+uint16 REASON_DISTANCE_RATIO=37
+uint16 REASON_SCAN_FREQUENCY=38
+uint16 REASON_DEVICE_ERROR=39
+uint16 REASON_POINT_COUNT=40
+uint16 REASON_ANGLE_BOUNDS=41
+uint16 REASON_ANGLE_STEP=42
+uint16 REASON_PACKET_SEQUENCE=43
+uint16 REASON_SOURCE_STAMP=44
+uint16 REASON_SOURCE_STAMP_REGRESSION=45
+uint16 REASON_DEVICE_TIME_REGRESSION=46
+uint16 REASON_STEADY_CLOCK_REGRESSION=47
+uint16 REASON_SCAN_TIMEOUT=48
+uint16 REASON_REVISION_EXHAUSTED=49
+
+std_msgs/Header header
+builtin_interfaces/Time source_stamp
+string sensor_name
+string frame_id
+string expected_source_ip
+string bound_destination_ip
+uint16 bound_destination_port
+uint8 state
+uint16 reason
+bool socket_open
+bool source_identity_valid
+bool scan_valid
+bool fault_latched
+uint64 datagrams_received
+uint64 datagrams_rejected
+uint64 scans_published
+uint64 scan_revision
+uint64 health_revision
+string detail

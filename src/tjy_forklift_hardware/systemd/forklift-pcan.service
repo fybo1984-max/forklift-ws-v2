@@ -1,0 +1,14 @@
+[Unit]
+Description=Configure V2 forklift dual PCAN interfaces
+After=systemd-modules-load.service systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+ConditionPathExists=/sys/class/net/can_steering
+ConditionPathExists=/sys/class/net/can_drive_lift
+
+[Service]
+Type=oneshot
+ExecStart=/home/jetson/forklift_ws_v2/install/tjy_forklift_hardware/lib/tjy_forklift_hardware/forklift_can_interface_config /home/jetson/forklift_ws_v2/config/vehicle.yaml --passive
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

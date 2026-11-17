@@ -1,0 +1,29 @@
+# Request one bounded precision base maneuver. The action owns no CAN
+# interface; it publishes docking intent only after the sole owner acknowledges
+# the matching mission epoch.
+uint8 MANEUVER_APPROACH=1
+uint8 MANEUVER_INSERT=2
+uint8 MANEUVER_WITHDRAW=3
+
+uint64 mission_epoch
+uint64 action_token
+string station_id
+geometry_msgs/PoseStamped target_pose
+uint8 maneuver
+---
+uint64 mission_epoch
+uint64 action_token
+bool success
+# 可逆精靠超出纠偏包络时，子动作正常交回父流程，由父流程导航回安全对齐点。
+# 该结果不是插叉成功，也不是人工复核故障。
+bool alignment_retry_required
+string message
+---
+uint64 mission_epoch
+uint64 action_token
+string phase
+tjy_forklift_interfaces/DockingObservation observation
+# Approach feedback is perception-owned. Insert/withdraw feedback must instead
+# carry the single-owner physical revision; the parent runtime never infers an
+# irreversible fork transition from visual geometry alone.
+tjy_forklift_interfaces/DockingTransferStatus transfer_status

@@ -1,0 +1,10 @@
+{
+  "build_packages": 10,
+  "package_tests": 1071,
+  "package_failures": 0,
+  "workspace_checks": 40,
+  "insertion_peak_mps": 0.1,
+  "insertion_terminal_mps": 0.03,
+  "vehicle_test": "pending",
+  "rollback_archive_sha256": "6e1c28f7ec53ee0bdc26b5015347e8c93402e7c838f47b9e9b902b0cb421e7a2"
+}

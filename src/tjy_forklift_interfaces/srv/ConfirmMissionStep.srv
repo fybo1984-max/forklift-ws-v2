@@ -1,0 +1,6 @@
+string request_id
+string step
+bool confirmed
+---
+bool accepted
+string message

@@ -1,0 +1,33 @@
+uint8 PICK=1
+uint8 DROP=2
+uint64 mission_epoch
+# Mission-generated identity of this exact parent TransferLoad dispatch. The
+# docking server must echo it unchanged; internal phase tokens cannot replace
+# this parent binding.
+uint64 transfer_token
+# 固定任务的四次装卸动作身份。数值表示任务计划中的装卸步骤，不是重试次数。
+uint8 MISSION_STEP_FIRST_PICKUP=0
+uint8 MISSION_STEP_STATION_2_DROPOFF=1
+uint8 MISSION_STEP_SECOND_PICKUP=2
+uint8 MISSION_STEP_STATION_3_DROPOFF=3
+uint8 mission_step
+uint8 operation
+string station_id
+string load_id
+float64 target_height_m
+---
+uint64 mission_epoch
+uint64 transfer_token
+bool success
+string message
+# 终止结果必须携带与最后快照完全相同的物理事实。Mission不能依赖最后一帧
+# Feedback先于Result送达；缺失、回退或矛盾的事实都不得推进持久任务。
+tjy_forklift_interfaces/DockingTransferStatus transfer_status
+---
+uint64 mission_epoch
+uint64 transfer_token
+string phase
+float64 current_height_m
+# 唯一物理事实接口。每个布尔事实都必须配套known位，禁止把默认false解释成
+# “货叉未插入”或“车辆未载货”。载荷状态由Mission持久状态机维护。
+tjy_forklift_interfaces/DockingTransferStatus transfer_status

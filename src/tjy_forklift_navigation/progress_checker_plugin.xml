@@ -1,0 +1,10 @@
+<library path="tjy_forklift_hold_aware_progress_checker">
+  <class
+    type="tjy_forklift_navigation::HoldAwareProgressChecker"
+    base_class_type="nav2_core::ProgressChecker">
+    <description>
+      Uses the Nav2 progress contract while excluding typed SafetyGate parking
+      intervals from the movement allowance.
+    </description>
+  </class>
+</library>

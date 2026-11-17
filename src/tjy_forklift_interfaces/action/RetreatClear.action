@@ -1,0 +1,16 @@
+# Leave a dock along a reviewed absolute clear pose.
+uint64 mission_epoch
+uint64 action_token
+string station_id
+geometry_msgs/PoseStamped clear_pose
+---
+uint64 mission_epoch
+uint64 action_token
+bool success
+string message
+---
+uint64 mission_epoch
+uint64 action_token
+string phase
+float32 distance_remaining_m
+bool clearance_confirmed

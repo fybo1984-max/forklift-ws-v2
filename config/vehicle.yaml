@@ -1,0 +1,202 @@
+schema_version: 1
+status: migrated_verified_baseline_vehicle_output_locked
+source_workspace: /home/jetson/auto_car_tjy
+
+frames:
+  base: base_footprint
+  origin: effective_fixed_load_wheel_axis_ground_center
+  positive_x: red_vehicle_front
+  positive_y: vehicle_left
+  positive_z: up
+
+motion:
+  model: single_steered_driven_wheel
+  normal_navigation_approximation: bicycle_equivalent
+  effective_wheelbase_m: 0.875911
+  normal_steering_limit_deg: 45.0
+  normal_minimum_turning_radius_m: 0.875911
+  docking_pivot_steering_deg: 90.0
+  # Pivot独立角速度；提高普通导航/精靠速度不改变原地旋转速度。
+  # 简单调速入口：./forklift speed --navigation 0.3 --precision 0.1 --apply
+  # 自动同步以下速度与牵引上限；默认预览，不启动车辆。详见docs/CODE_GUIDE.md。
+  docking_pivot_yaw_rate_rad_s: 0.20
+  cruise_speed_mps: 0.4
+  # 普通导航的舵驱轮速度硬上限；Pivot使用上方独立的旧循环实测角速度。
+  max_steered_wheel_speed_mps: 0.40007295887212646
+  precision_speed_min_mps: 0.03
+  precision_speed_max_mps: 0.08
+  # 直线插叉主段峰值，m/s；末端按三源实测剩余行程降到precision_speed_min。
+  insertion_speed_max_mps: 0.10
+  # 放货后的直线抽叉速度，达到退出行程后停车交接。
+  withdrawal_speed_max_mps: 0.15
+  # 取货后载货退离、放货后空叉退离的独立上限。
+  retreat_speed_max_mps: 0.15
+  # 插叉、抽叉与直线退离的起步加速度，m/s²。
+  transfer_acceleration_mps2: 0.10
+  # 只有连续新鲜的严格零轮速达到此时长才确认停稳；非零/缺帧立即重新计时。
+  # 实车停车曾先报零、60ms后反向96rpm；防止单帧零速过早放行升叉。
+  # 只影响停车后的动作交接，不限制普通导航速度，也不延迟障碍停车。
+  stationary_confirmation_s: 0.50
+  # 取货精靠与托盘外进场的独立上限。600 demand约0.07786 m/s是历史
+  # 低速起步证据；上限可由speed入口调整，插叉与抽叉各使用独立峰值。
+  pickup_outside_speed_max_mps: 0.0778604525862069
+  # 只用于托盘外安全区的主动纠偏；进入插叉直线段后转向目标必须回零。
+  docking_correction_steering_limit_deg: 12.0
+  min_nonzero_traction_demand: 200
+  # 当前牵引上限。speed入口按轮速/标定自动换算，避免上层提速而底层
+  # 静默饱和；1 m/s约需7707 demand，编码可表达不等同于实车高速验收。
+  max_traction_demand: 3083
+  traction_feedback_speed_per_rpm_mps: 0.0001297674209770115
+  # 2026-11-07短距倒车插叉：相机/定位为base -x位移，而旧-1标定输出正轮速。
+  # 恢复旧成功循环的原始有符号转速约定；证据与历史冲突见docs/CODE_GUIDE.md的运动学说明。
+  # 不改变0x47/0x87命令方向，也不根据指令推测反馈方向。
+  traction_feedback_direction_sign: 1
+
+geometry:
+  fork_tip_x_m: -0.455
+  empty_outer_extent_m: {x_min: -0.502647, x_max: 1.111940, y_min: -0.487584, y_max: 0.487584}
+  empty_footprint:
+    - [-0.502647, -0.487584]
+    - [-0.502647, 0.487584]
+    - [1.111940, 0.487584]
+    - [1.111940, -0.487584]
+  loaded_standard_pallet_footprint:
+    - [-0.702647, -0.680000]
+    - [-0.702647, 0.680000]
+    - [1.111940, 0.680000]
+    - [1.111940, -0.680000]
+  costmap_padding_m: 0.05
+  load_profile:
+    id: standard_plastic_1200x1000
+    insertion_length_m: 1.00
+    width_m: 1.20
+    # 叉尖越过托盘面的实际深度，不包含精靠安全位到托盘的间距。
+    nominal_insertion_depth_m: 0.88
+    self_filter_margin_m: 0.05
+
+steering_feedback:
+  raw_right_90deg: -3675578
+  raw_zero: 55442
+  raw_left_90deg: 3786462
+  raw_counts_per_degree: 41455.77777
+  # Pivot首次牵引前实测舵角进入目标角±1°；普通导航按连续曲率跟随，不重复停车等待。
+  target_reached_tolerance_deg: 1.0
+  # 指令仍限制在±90°；反馈允许端点附近1°机械回差，避免把正常抖动判成坏帧。
+  valid_margin_deg: 1.0
+
+fork:
+  pickup_and_dropoff_height_m: 0.095721
+  transport_height_m: 0.200
+  maximum_travel_m: 1.600
+  control:
+    # 0.090 m is an admitted feedback-drift margin, not a measured mechanical
+    # endpoint. Daily automatic targets remain limited to the two values above.
+    feedback_valid_min_m: 0.090
+    feedback_valid_max_m: 1.625888427040035
+    permitted_target_min_m: 0.095721
+    permitted_target_max_m: 0.200
+    pickup_dropoff_tolerance_m: 0.003
+    transport_tolerance_m: 0.005
+    settle_lower_tolerance_m: 0.005
+    settle_upper_tolerance_m: 0.010
+    settle_duration_s: 0.50
+    # During settling, cumulative change from the window reference resets the
+    # stability window. This is not a motion-time speed or jump limit.
+    settle_stability_delta_m: 0.002
+    lift_up_demand: 32
+    lift_down_demand: 32
+    motion_timeout_s: 30.0
+  feedback:
+    reference_encoder_raw: 19982
+    reference_height_m: 0.096
+    meters_per_count: 0.00005578647998249836
+
+# These values are a validated hardware protocol, not normal tuning knobs.
+can:
+  topology: dual_direct
+  driver: {module: pcan, version: 9.3.1, api: socketcan_netdev}
+  # PCAN-USB Pro FD 的物理通道身份和链路参数来自旧工程已通过实车的活动基线。
+  # 配置工具在任何接口改动前先核对驱动、USB路径和dev_port；任一不符即保持失败。
+  interface_setup:
+    usb_path: platform-3610000.usb-usb-0:2.3:1.0
+    tx_queue_length: 10
+    restart_ms: 100
+    bus_error_reporting: true
+    steering: {device_port: 0, sample_point: 0.750, sjw: 1}
+    drive_lift: {device_port: 1, sample_point: 0.875, sjw: 1}
+  # 本次有人值守的生产循环已明确授权；运行结束后恢复默认锁闭。
+  owner_runtime:
+    enabled: true
+    # Phase 1现场验收专用开关。只能启动同一owner的PARK-only模式；
+    # 不创建业务订阅，也不允许清障、吸合、转向、行驶或升降输出。
+    park_only_acceptance_enabled: false
+    # 受限动作验收入口。只允许正式C++ owner执行低速直行、舵角准备、
+    # Pivot和空载升降；默认关闭，不能与生产或PARK-only入口同时开启。
+    motion_acceptance_enabled: false
+    # 双PCAN身份、唯一写入者和PARK连续性已有现场证据。
+    field_acceptance_accepted: true
+    # Durable high-water mark for the sole owner's authority epochs. The
+    # parent directory and one-shot state file are provisioned before the live
+    # gate; missing/unwritable storage prevents any CAN resource from opening.
+    authority_epoch_state_path: /var/lib/tjy_forklift/authority_epoch.state
+  owner_ros:
+    control_authority_topic: /forklift/hardware/control_authority
+    vehicle_intent_topic: /forklift/hardware/vehicle_intent
+    mission_load_state_topic: /forklift/mission/load_state
+    safety_gate_topic: /forklift/safety/gate
+    safety_context_topic: /forklift/safety/context
+    hardware_feedback_topic: /forklift/hardware/feedback
+    docking_transfer_status_topic: /forklift/hardware/docking_transfer_status
+    # The Phase 8 coordinator can only request a one-way parking hold. This
+    # topic is consumed by the sole owner and cannot carry motion or release.
+    parking_hold_request_topic: /forklift/hardware/parking_hold_request
+    lifecycle_change_state_service: /forklift_can_owner/change_state
+  # Host-wide ownership must use one fixed lock domain. Changing this path
+  # could let two differently configured processes each believe it is owner.
+  owner_lock_directory: /run/lock
+  frame_gap_s: 0.003
+  # Values below were measured/admitted by the active dual-PCAN controller;
+  # they are leases, not fixed waits or retry delays.
+  intent_timeout_s: 0.25
+  safety_gate_timeout_s: 0.25
+  startup:
+    # H2冷启动只执行一次清障和一次吸合；等待期间60 ms停车组持续发送。
+    fault_clear_settle_s: 0.30
+    contactor_settle_s: 0.20
+  traction_no_response:
+    # 实测低速193 rpm已产生约0.025 m/s运动。响应门限独立于200 demand
+    # 的指令下限，10 rpm用于排除1 rpm量化抖动，避免误触发清障/吸合。
+    minimum_motion_feedback_rpm: 10.0
+    # 同向反馈连续达到此时长才确认牵引建立，覆盖实车启动的一帧反向96rpm回弹。
+    motion_confirmation_s: 0.20
+    # Nav2、精靠直线和Pivot实际发出牵引后，新鲜0x188连续零速3 s才执行一次恢复。
+    recovery_timeout_s: 3.0
+    # 恢复后仍无轮速时只持续PARK，不循环发送清障/吸合。
+    fault_timeout_s: 5.0
+  required_feedback: [traction, steering, fork_height, controller_fault]
+  feedback_timeout_s:
+    traction: 0.50
+    steering: 0.75
+    fork_height: 0.25
+    controller_fault: 0.50
+  # 任一反馈超过上述租约后立即PARK；连续过期达到本期限才锁存持久安全保持。
+  # 5 s仅是默认关闭状态下的离线实现seed，正式CAN owner启用前必须现场验收。
+  feedback_recovery_timeout_s: 5.0
+  drive_lift:
+    interface: can_drive_lift
+    bitrate: 125000
+    group_period_s: 0.06
+  steering:
+    interface: can_steering
+    bitrate: 1000000
+    # The accepted legacy full cycle uses H0=100 ms and H2=60 ms.
+    # Parking and steering targets share this single H0 cadence.
+    group_period_s: 0.10
+    command_gap_stop_s: 0.16
+  parking_heartbeat:
+    frames: ["080#", "308#0000000000000000", "208#0000130000000000"]
+  policy:
+    sole_writer_required: true
+    ordinary_bus_error_is_terminal: false
+    bus_off_or_send_failure_enters_safe_hold: true
+    safe_hold_exits_process: false

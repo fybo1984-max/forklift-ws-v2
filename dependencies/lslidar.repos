@@ -1,0 +1,5 @@
+repositories:
+  lslidar_ros2_driver:
+    type: git
+    url: https://github.com/Lslidar/Lslidar_ROS2_driver.git
+    version: ecd9a836a922db714236aba7a0f54508adcb7e0e

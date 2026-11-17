@@ -1,0 +1,146 @@
+{
+  "recorded_at": "2026-11-17T16:35:14.563959+08:00",
+  "route": "4→1取→2放→1取→3放→4",
+  "same_process_complete": true,
+  "runtime_pids": [
+    "13955"
+  ],
+  "duration_s": 954.1759941577911,
+  "final_snapshot": {
+    "format_version": 4,
+    "current_step": 5,
+    "action_progress": 0,
+    "task_epoch": 6,
+    "revision": 55,
+    "state": "complete",
+    "recovery_boundary": "reversible",
+    "load_state": "empty",
+    "plan": [
+      {
+        "station_id": 1,
+        "operation": "pickup"
+      },
+      {
+        "station_id": 2,
+        "operation": "dropoff"
+      },
+      {
+        "station_id": 1,
+        "operation": "pickup"
+      },
+      {
+        "station_id": 3,
+        "operation": "dropoff"
+      },
+      {
+        "station_id": 4,
+        "operation": "navigation"
+      }
+    ]
+  },
+  "park_20s_passed": true,
+  "can_listen_only_after_exit": true,
+  "precision_retries": 2,
+  "maintenance_restart_during_cycle": false,
+  "manual_motion_during_cycle": false,
+  "front_obstacle_hold_intervals": [
+    {
+      "start": 1794903558.945636,
+      "end": 1794903559.0761628,
+      "duration_s": 0.13052678108215332,
+      "cleared_in_same_process": true,
+      "heartbeat_evidence": {
+        "can_steering": {
+          "count": 2,
+          "max_gap_s": 0.10493898391723633
+        },
+        "can_drive_lift": {
+          "count": 2,
+          "max_gap_s": 0.06291580200195312
+        }
+      }
+    },
+    {
+      "start": 1794903559.4762292,
+      "end": 1794903561.4112568,
+      "duration_s": 1.9350275993347168,
+      "cleared_in_same_process": true,
+      "heartbeat_evidence": {
+        "can_steering": {
+          "count": 18,
+          "max_gap_s": 0.1258401870727539
+        },
+        "can_drive_lift": {
+          "count": 30,
+          "max_gap_s": 0.0734710693359375
+        }
+      }
+    },
+    {
+      "start": 1794903592.9369535,
+      "end": 1794903601.0065775,
+      "duration_s": 8.069623947143555,
+      "cleared_in_same_process": true,
+      "heartbeat_evidence": {
+        "can_steering": {
+          "count": 76,
+          "max_gap_s": 0.12306094169616699
+        },
+        "can_drive_lift": {
+          "count": 127,
+          "max_gap_s": 0.07194805145263672
+        }
+      }
+    },
+    {
+      "start": 1794903743.491186,
+      "end": 1794903750.6267865,
+      "duration_s": 7.135600566864014,
+      "cleared_in_same_process": true,
+      "heartbeat_evidence": {
+        "can_steering": {
+          "count": 67,
+          "max_gap_s": 0.12300491333007812
+        },
+        "can_drive_lift": {
+          "count": 112,
+          "max_gap_s": 0.07503294944763184
+        }
+      }
+    },
+    {
+      "start": 1794904189.7265098,
+      "end": 1794904195.800574,
+      "duration_s": 6.074064254760742,
+      "cleared_in_same_process": true,
+      "heartbeat_evidence": {
+        "can_steering": {
+          "count": 57,
+          "max_gap_s": 0.11998796463012695
+        },
+        "can_drive_lift": {
+          "count": 96,
+          "max_gap_s": 0.0750420093536377
+        }
+      }
+    }
+  ],
+  "configuration_sha256": {
+    "vehicle.yaml": "ac13f0b6f5e2deb0a5e5d3e44e7e3df6a971ea9950124b230deb3c7dad51432a",
+    "sensors.yaml": "d1a069f3a4e6837a90f17f351a00c4687d08a7163ef8cd6b020c85d59ff59e37",
+    "mission.yaml": "4a3b3a6e5aa8448e78210580242a0d321f9ffe149441bb7b7356ce9270515741"
+  },
+  "navigation_bag_message_count": 622619,
+  "cpu_comparison_to_legacy": "not measured under comparable conditions",
+  "known_limitations": [
+    "intermittent localization interruption root cause remains under investigation",
+    "precision retries and alignment reacquisition remain",
+    "partial fork insertion after process restart requires physical review"
+  ],
+  "operator_scenario_confirmation": {
+    "recorded_at": "2026-11-17T16:38:40.872653+08:00",
+    "new_test_obstacle_present": false,
+    "evaluation": "无障碍也完成了",
+    "source": "user现场确认"
+  }
+}

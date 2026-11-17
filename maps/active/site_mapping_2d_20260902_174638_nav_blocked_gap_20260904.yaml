@@ -1,0 +1,7 @@
+image: site_mapping_2d_20260902_174638_nav_blocked_gap_20260904.pgm
+mode: trinary
+resolution: 0.05
+origin: [-3.84, -5.11, 0]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.196

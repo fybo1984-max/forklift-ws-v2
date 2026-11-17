@@ -1,0 +1,34 @@
+<!--
+  Ordinary transport accepts its map-cell-aware waypoint handoff before replanning.
+  StationPivot owns the subsequent heading alignment. A reached goal halts
+  active following/waiting, and the sole Owner enforces the parking handoff.
+  Recompute from the measured pose at the configured native Nav2 rate. A path
+  can remain collision-free while its pruned reversal segments are no longer
+  trackable; keeping it forever causes centimetre-scale steering/gear cycles.
+  Planning and obstacle waits retain this same goal and the Owner keeps PARK.
+-->
+<root main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <ReactiveFallback name="ArrivedOrNavigate">
+      <GoalReached goal="{goal}" global_frame="@MAP_FRAME@" robot_base_frame="@BASE_FRAME@"/>
+      <RetryUntilSuccessful num_attempts="-1">
+        <Fallback name="NavigateOrWait">
+          <PipelineSequence name="NavigateWithPeriodicReplanning">
+            <RateController hz="@REPLAN_FREQUENCY_HZ@">
+              <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"/>
+            </RateController>
+            <FollowPath path="{path}" controller_id="FollowPath" goal_checker_id="goal_checker"/>
+          </PipelineSequence>
+          <Sequence name="WaitBeforeSameGoalRetry">
+            <ClearEntireCostmap service_name="/global_costmap/clear_entirely_global_costmap"/>
+            <!-- Let fresh scans and persistent pallet filters refill the reset map. -->
+            <Wait wait_duration="@WAIT_RETRY_DURATION_S@"/>
+            <!-- A controller failure also requires a fresh path from the stopped pose. -->
+            <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"/>
+            <AlwaysFailure/>
+          </Sequence>
+        </Fallback>
+      </RetryUntilSuccessful>
+    </ReactiveFallback>
+  </BehaviorTree>
+</root>

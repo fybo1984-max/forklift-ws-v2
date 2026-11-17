@@ -1,0 +1,10 @@
+schema_version: 2
+scope: production
+test_id: COMPLETED-PARKED-20261117
+vehicle_state: 最新无障碍整轮完成6/55 complete/empty，已自动返4、20秒PARK核验及正常维护退出，双CAN只听。用户确认无障碍完成。2/3号各放一盘，下一轮按届时场地复位、备盘、急停值守清场补货事实更新。
+rollback_point: 当前任务及占用保留，Owner已退出、双CAN只听。最新完整软件回滚evidence/release_baselines/repeat_20261117_6_55/，恢复软件保留当前任务及控制代高水位。
+explicitly_approved: false
+single_writer_verified: false
+operator_attending_estop: false
+rollback_point_recorded: true
+revision: 17

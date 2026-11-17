@@ -1,0 +1,366 @@
+schema_version: 1
+status: migrated_verified_baseline_vehicle_output_locked
+frame_id: map
+
+maps:
+  manifest: maps/active/manifest.yaml
+  localization_state: maps/active/site_mapping_2d_20260902_174638.pbstream
+  navigation_yaml: maps/active/site_mapping_2d_20260902_174638_nav_blocked_gap_20260904.yaml
+
+localization:
+  implementation: cartographer_ros_2d_frozen_map
+  # 本次有人值守循环沿用已核对的C32、H30、TF和冻结地图定位链。
+  field_acceptance_accepted: true
+  odom_frame: odom
+  tracked_pose_topic: /tracked_pose
+  quality_topic: /forklift/localization/quality
+  diagnostics_topic: /diagnostics
+  # 全栈现场实测Cartographer TF比当前时刻滞后约0.5～0.6 s；0.75 s只用于
+  # 定位证据新鲜度，不放宽CAN反馈、近场避障或控制意图超时。
+  tracked_pose_timeout_s: 0.75
+  cartographer:
+    provide_odom_frame: true
+    publish_frame_projected_to_2d: true
+    publish_tracked_pose: true
+    use_pose_extrapolator: false
+    use_odometry: false
+    use_imu_data: true
+    rangefinder_sampling_ratio: 1.0
+    imu_sampling_ratio: 1.0
+    num_background_threads: 4
+    lookup_transform_timeout_s: 0.50
+    submap_publish_period_s: 0.30
+    pose_publish_period_s: 0.02
+    trajectory_publish_period_s: 0.05
+    min_range_m: 0.30
+    # 2号静止对照：30m点集无法匹配冻结地图；8m内结构可建立地图约束，
+    # 与实际轮速位移相符。仅限制定位输入，C32/Nav2观测距离不受此项改变。
+    max_range_m: 8.0
+    min_z_m: -1.60
+    max_z_m: 2.00
+    missing_data_ray_length_m: 5.0
+    num_accumulated_range_data: 1
+    voxel_filter_size_m: 0.05
+    use_online_correlative_scan_matching: true
+    # 保留有种子局部跟踪窗口；启动许可还必须取得与冻结地图的实际约束，
+    # 不能把一条新鲜的局部SLAM位姿当成已完成全局定位。
+    linear_search_window_m: 0.10
+    angular_search_window_rad: 0.06981317007977318
+    motion_filter_max_time_s: 5.0
+    motion_filter_max_distance_m: 0.05
+    motion_filter_max_angle_rad: 0.017453292519943295
+    submap_num_range_data: 60
+    submap_resolution_m: 0.05
+    pure_localization_max_submaps: 3
+    # 用成熟后端建立真实约束，再由原质量节点允许任务开始。已有可靠起点时
+    # 只在核准附近搜索冻结地图；默认7m窗口/全图匹配会误吸附到相似结构。
+    optimize_every_n_nodes: 5
+    constraint_sampling_ratio: 0.30
+    global_sampling_ratio: 0.0
+    # 31年技术时限使固定地图任务在长时间停车后仍继续局部约束搜索，
+    # 不因默认10秒连接间隔转入已禁用的全图搜索；它不是运动等待时间。
+    global_constraint_search_after_s: 1000000000.0
+    constraint_min_score: 0.50
+    global_localization_min_score: 0.50
+
+mapping_2d:
+  implementation: cartographer_ros_2d_offline
+  sensor_profile: c32_laserscan_and_h30_conditioned_imu
+  # Offline mapping uses the reviewed transforms rendered from vehicle.yaml
+  # and sensors.yaml, not possibly stale transforms recorded in a bag.
+  use_bag_transforms: false
+  candidate_output_directory: maps/candidates
+  promotion_policy: manifest_hash_review_then_mission_switch
+  cartographer_parameter_source: localization_cartographer_without_pure_localization_trimmer
+
+navigation:
+  implementation: nav2_humble_smac_hybrid_rpp
+  # 本次有人值守循环使用既有C32、地图与Nav2参数，不改定位几何。
+  field_acceptance_accepted: true
+  navigate_to_pose_action: /navigate_to_pose
+  # 同时供Nav2 map_server、StaticLayer和托盘禁行mask订阅，禁止各处隐藏默认值。
+  map_topic: /map
+  runtime:
+    controller_cmd_vel_topic: /forklift/navigation/cmd_vel_raw
+    cmd_vel_topic: /forklift/navigation/cmd_vel
+    # Dedicated to Nav2 control feedback. It never owns or republishes TF.
+    odometry_topic: /forklift/navigation/odometry
+    odometry_status_topic: /forklift/navigation/odometry_status
+    # Navigation启动时从同一YAML渲染该小型BT；Docking只把路径交给Nav2，
+    # 不自行实现规划或位置修正。文件仅在运行期间存在。
+    docking_alignment_behavior_tree_path: /home/jetson/forklift_ws_v2/runtime/nav2_docking_alignment.xml
+    parking_handoff_behavior_tree_path: /home/jetson/forklift_ws_v2/runtime/nav2_parking_handoff.xml
+    # The adapter parks before the 0.25 s sole-owner intent lease expires.
+    cmd_vel_timeout_s: 0.20
+    intent_publish_period_s: 0.05
+  planner_plugin: nav2_smac_planner/SmacPlannerHybrid
+  # 站间导航沿用旧工程已跑通的Reeds-Shepp模型。叉车允许受控倒车，避免
+  # 前向Dubins曲线为满足目标姿态而绕进托盘区；入叉仍由Docking独立动作负责。
+  motion_model: REEDS_SHEPP
+  controller_plugin: nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+  costmap_observation_topic: /scan
+  # OLEI data is intentionally absent: it belongs to the independent
+  # near-field safety gate, not localization or either Nav2 costmap.
+  near_field_costmap_sources: []
+  recovery_behaviors: [wait]
+  nav2_status_timeout_s: 0.30
+  # C32实测约9 Hz，单帧从点云时间戳到导航出口还包含投影与系统调度延迟；
+  # 0.30 s会在正常峰值0.293 s附近反复误判断流。0.60 s只放宽短时抖动，
+  # 真正断流仍会自动持续PARK，且不会改变Nav2障碍物代价地图的处理方式。
+  c32_assessment_timeout_s: 0.60
+  progress_checker:
+    # Offline seed from the reviewed legacy Nav2 configuration. The V2
+    # checker freezes this allowance only while a fresh typed SafetyGate holds
+    # motion; it does not subscribe to the legacy SafetyStop topic.
+    required_movement_radius_m: 0.10
+    movement_time_allowance_s: 20.0
+  keepout:
+    # 按操作员确认，由各站dock_pose、vehicle.yaml货叉尖位置、0.88 m额定插入深度
+    # 和1.0 x 1.2 m托盘尺寸推算map坐标多边形；生产运动仍受独立现场总门约束。
+    enabled: true
+    state_topic: /forklift/mission/keepout_state
+    mask_topic: /forklift/navigation/keepout_mask
+    filter_info_topic: /forklift/navigation/keepout_filter_info
+    status_topic: /forklift/navigation/keepout_status
+    state_timeout_s: 0.50
+    # raw costmap以有效update_time或Humble实际填写的header.stamp证明：
+    # 本次mask发布后Nav2确已生成并发布逐格内容一致的新快照。
+    global_costmap_topic: /global_costmap/costmap_raw
+    # Smac搜索期间持有全局地图锁。占用回执期限覆盖10s搜索及下一次发布，
+    # 避免已应用禁行区因地图暂缓发布而反复撤销ready。
+    global_costmap_timeout_s: 12.0
+    # 实机默认共享内存曾丢失大幅全局地图，UDP接收同源地图正常。
+    # 仅此检查节点使用原生UDP传输，地图回执期限使用上方配置。
+    dds_transport: udp
+    # 当前取货步骤保留1号待取托盘禁行区，到站后由Docking接管。
+    # 取货完成后托盘已随车运输，下一取货步骤再保留该区；实际补货仍由C32检测。
+    station_1_polygon: [[3.384970, 9.001153], [3.303582, 7.803916], [2.305885, 7.871740], [2.387273, 9.068976]]
+    station_2_polygon: [[5.301355, 4.514596], [6.500003, 4.457665], [6.452562, 3.458791], [5.253913, 3.515722]]
+    station_3_polygon: [[16.619938, 3.694843], [17.818865, 3.644122], [17.776599, 2.645016], [16.577671, 2.695736]]
+  nav2:
+    # Values below combine attended legacy Nav2 evidence with explicitly
+    # identified upstream-interface/runtime seeds. They remain vehicle-output
+    # locked until Phase 5 live acceptance; launch files may not override them.
+    bt_loop_duration_ms: 20
+    default_server_timeout_ms: 1000
+    wait_for_service_timeout_ms: 1000
+    controller_frequency_hz: 10.0
+    replan_frequency_hz: 1.0
+    # Offline wait/retry policy seed; it is not a live-tuned motion parameter.
+    wait_retry_duration_s: 1.0
+    # 现场全栈负载下观测到TF偶发滞后0.787 s；1.0 s留出调度余量，避免Nav2
+    # 把仍连续更新的定位误报为过期。该值不修改地图、定位结果或车辆安全门禁。
+    transform_tolerance_s: 1.00
+    # 路径末点跟随容差。站外BT交接另兼容一格对角线，由地图分辨率计算。
+    goal_xy_tolerance_m: 0.03
+    # 旧成功循环的站外停车交接范围。后续Pivot/直线/Pivot闭合最终位置。
+    parking_handoff_xy_tolerance_m: 0.30
+    goal_yaw_tolerance_rad: 3.141592653589793
+    local_costmap_size_m: 6.0
+    local_costmap_update_frequency_hz: 5.0
+    local_costmap_publish_frequency_hz: 2.0
+    global_costmap_update_frequency_hz: 2.0
+    # Humble按更新周期调度发布，原1Hz实测会间隔1.5秒，碰到1.5秒新鲜度边界。
+    # 发布与2Hz更新周期一致，给既有新鲜度检查留出传输余量。
+    global_costmap_publish_frequency_hz: 2.0
+    # 用户指定的软代价膨胀范围，单位m。完整规划外廓仍包含Safety恢复净空。
+    # 窄膨胀场由Nav2原生filter生成，Smac执行完整多边形碰撞检查。
+    inflation_radius_m: 0.80
+    inflation_cost_scaling_factor: 3.0
+    obstacle_max_range_m: 10.0
+    raytrace_max_range_m: 12.0
+    planner_max_iterations: 1000000
+    planner_max_on_approach_iterations: 1000
+    # 当前实测地图的首次搜索约6.2s，路径找到后立即返回。
+    planner_max_time_s: 10.0
+    # 保留5cm原图搜索；10cm搜索生成的短换向路径不能稳定满足3cm到站要求。
+    planner_downsampling_factor: 1
+    angle_quantization_bins: 72
+    analytic_expansion_ratio: 3.5
+    # 大于四倍最小转弯半径，解析连接仍逐段检查完整外廓。
+    analytic_expansion_max_length_m: 4.0
+    # 旧工程实车路线把倒车视为正常受控运动，不用高罚分逼出靠近托盘的大圆弧。
+    reverse_penalty: 1.0
+    change_penalty: 0.5
+    # Smac原生搜索偏置，降低窄膨胀场下反复搜索短历史路径的开销。
+    # 搜索不要求距离最优，所有候选仍必须满足完整车体碰撞检查。
+    retrospective_penalty: 0.20
+    non_straight_penalty: 1.2
+    obstacle_cost_penalty: 2.0
+    lookup_table_size_m: 20.0
+    # 增大前视以降低厘米级定位/重规划扰动引起的反复打舵，速度仍由vehicle.yaml控制。
+    lookahead_distance_m: 1.00
+    min_lookahead_distance_m: 0.30
+    max_lookahead_distance_m: 1.00
+    lookahead_time_s: 1.50
+    # 0.4m/s需提前减速，避免Nav2宣布到站后平滑器仍输出牵引并越过轴心。
+    # 启动时还按v²/减速度和一周期控制行程计算下限，调速不能遗漏制动距离。
+    # RPP先按裁剪曲线总长触发减速，再按终点直线距离缩放速度。
+    # 实测返4进入30cm交接区时曲线仍长1.11m，1m未触发；同路径原生
+    # RPP+smoother回放用3m后，交接速度由0.4降至约0.036m/s。
+    approach_velocity_scaling_distance_m: 3.00
+    collision_time_horizon_s: 1.0
+    # RPP距离从base中心计算。膨胀场小于规划外廓时关闭其代价值减速，
+    # 由完整外廓碰撞检查和已有Safety保证净空，避免按不完整代价场反推距离。
+    cost_scaling_distance_m: 2.00
+    cost_scaling_gain: 1.0
+    max_angular_acceleration_radps2: 0.20
+    # Conservative offline values recorded by the legacy calibration ledger;
+    # they are not approved for real motion until the Phase 5 field envelope.
+    smoother_max_acceleration_mps2: 0.10
+    smoother_max_deceleration_mps2: -0.20
+
+cycle: [4, 1, 2, 1, 3, 4]
+
+runtime:
+  snapshot_path: /home/jetson/forklift_ws_v2/runtime/mission_snapshot.yaml
+  operator_confirmation_service: /forklift/mission/confirm_step
+
+bringup_runtime:
+  # 本次生产循环由schema v2现场记录授权，并由最小生产图直接启动。
+  enabled: true
+  # 传感器、定位、Nav2、Safety、唯一Owner和简单任务执行器拓扑已核对。
+  authoritative_topology_accepted: true
+  # 诊断聚合器完成现场连续性核验后的记录，不是启动开关。
+  diagnostics_field_acceptance_accepted: true
+  # Safety完整拓扑完成现场核验后的独立记录，不能用运行开关代替。
+  safety_field_acceptance_accepted: true
+  # Docking精靠、插叉、升降和退离完成现场核验后的独立记录，不能用运行开关代替。
+  docking_field_acceptance_accepted: true
+  # Mission持久化、调度和恢复边界完成现场核验后的记录，不是启动开关。
+  mission_field_acceptance_accepted: true
+  readiness_topic: /forklift/bringup/readiness
+  live_test_envelope_topic: /forklift/bringup/live_test_envelope
+  status_topic: /forklift/bringup/status
+  tick_period_s: 0.05
+  evidence_timeout_s: 0.75
+  envelope_timeout_s: 0.50
+  lifecycle_response_timeout_s: 2.00
+  parking_hold_publish_period_s: 0.10
+  # 每个端点代表完整模块聚合，不允许用局部子节点冒充就绪。
+  lifecycle_change_state_services:
+    diagnostics: /forklift_runtime_diagnostics/change_state
+    localization: /forklift_localization_runtime/change_state
+    safety: /forklift_near_field_safety/change_state
+    navigation: /forklift_navigation_runtime/change_state
+    docking: /forklift_docking_module/change_state
+    mission: /forklift_mission/change_state
+
+docking_runtime:
+  # 精靠、Pivot、升降和退离只通过同一生产动作链提交意图。
+  enabled: true
+  transfer_load_action: /forklift/transfer_load
+  station_pivot_action: /forklift/station_pivot
+  precision_dock_action: /forklift/precision_dock
+  set_fork_height_action: /forklift/set_fork_height
+  retreat_clear_action: /forklift/retreat_clear
+  # Docking publishes requests only. Mission is the sole ControlAuthority
+  # publisher and returns a grant after the sole owner acknowledges a new epoch.
+  authority_lease_request_topic: /forklift/mission/authority_lease_request
+  authority_lease_grant_topic: /forklift/mission/authority_lease_grant
+  # 精靠在托盘外安全区允许低速主动纠偏；进入100 mm插叉许可点后只允许直行。
+  precision_intent_publish_period_s: 0.05
+  precision_longitudinal_tolerance_m: 0.02
+  precision_longitudinal_gain: 0.50
+  precision_action_timeout_s: 60.0
+  insertion_evidence:
+    # D435i先与owner轮速、控制里程计共同确认前30 cm；旧工程完整实车循环
+    # 证明此后托盘面会被遮挡。锁定视觉锚点后由后两路继续核验到88 cm。
+    enabled: true
+    consistency_tolerance_m: 0.05
+    reverse_tolerance_m: 0.02
+    visual_handoff_depth_m: 0.30
+    # 货叉尖距托盘100 mm安全点之后即视为已跨入不可盲重放区域。
+    irreversible_depth_m: 0.10
+
+stations:
+  station_4:
+    navigation_pose: {x: 0.340592106, y: 11.704571779, yaw: -1.618709513}
+    # 旧成功循环的站外点与航向，进入原30cm区域后交给实测位置驱动的末端动作。
+    return_approach_pose: {x: 0.017920609, y: 11.015297892, yaw: -2.633641877}
+  station_1:
+    # 旧工程accepted/full-cycle-20261102两次实车导航均到(0.41, 8.60)。
+    # 这里保存旧核准投影公式的解析结果，不在运行时再维护第二套几何算法。
+    pivot_axis_pose: {x: 0.407798346, y: 8.602156452, yaw: -1.638671980}
+    first_arrival_yaw_offset_rad: 1.5707963267948966
+    return_arrival_yaw_offset_rad: -1.5707963267948966
+    pre_dock_pose: {x: 1.807067, y: 8.543867, yaw: 3.066241}
+    dock_pose: {x: 2.770600, y: 8.441533, yaw: 3.073717}
+  station_2:
+    # 沿用旧循环从西侧进入后的负向车身转角：Nav2到达航向为dock yaw +90°，
+    # 随后一次Pivot转到精靠航向，不增加试探或二次旋转动作。
+    arrival_yaw_offset_rad: 1.5707963267948966
+    retreat_clear_pose: {x: 5.771400, y: 1.764199, yaw: -1.618256}
+    # 复用已核准退离终点作外侧转向轴心，距放货车体目标2.15m。
+    # 按载货外廓及原Pivot轴心误差预算，旋转扫掠与托盘放置区保留净空。
+    pre_dock_pose: {x: 5.771400, y: 1.764199, yaw: -1.618256}
+    dock_pose: {x: 5.873400, y: 3.911778, yaw: -1.618256}
+  station_3:
+    # 旧循环到达后同样向负方向修正车身航向，因此保持dock yaw +90°到达。
+    arrival_yaw_offset_rad: 1.5707963267948966
+    # 2026-11-16最终确认：累计map +X横移0.14m，角度绝对值减1°，沿新货叉方向累计0.03m。
+    # 进退轴线和托盘禁行区同步旋转/平移，转向点距放货目标仍为2.15m。
+    retreat_clear_pose: {x: 17.104224, y: 0.946918, yaw: -1.6130757074800566}
+    # 在既有退离终点完成转向，再沿同一直线倒入，避免在放货区旁旋转。
+    pre_dock_pose: {x: 17.104224, y: 0.946918, yaw: -1.6130757074800566}
+    dock_pose: {x: 17.195098, y: 3.094996, yaw: -1.6130757074800566}
+
+acceptance:
+  stable_observations: 5
+  # 受限动作现场验收只使用这两个距离/角度目标；速度、舵角和货叉高度继续
+  # 由vehicle.yaml的正式运行参数提供，避免另建一套调试参数。
+  motion_test:
+    straight_distance_m: 0.10
+    pivot_body_yaw_rad: 0.17453292519943295
+  pickup:
+    lateral_tolerance_m: 0.03
+    heading_limit_rad: 0.017453292519943295
+    heading_limit_exclusive: true
+    # 旧工程accepted/full-cycle-20261102两次到1号的轴向误差分别为
+    # 4.0 mm和4.25 mm；精靠保留10 mm轴向闭合及已到轴心额外复核标准。
+    # 站外Nav2交接兼容一格对角线，再交给Pivot/精靠闭合本节的接触前精度。
+    arrival_axis_tolerance_m: 0.01
+    # 140 mm仅表示车辆已经足够靠近、允许开始原地Pivot；它不是Nav2到点
+    # 容差。两者混用会让Nav2在约10.5 cm处提前成功，并让重试直接跳过平移。
+    initial_pivot_axis_admission_m: 0.14
+    correction_max_lateral_error_m: 0.15
+    correction_max_heading_error_rad: 0.20943951023931953
+    # 旧工程完整循环在托盘外采用10 cm滚动纠偏上限；10～15 cm先在
+    # 至少0.50 m安全空间内做一次10° Pivot/直行/Pivot横向复位。
+    correction_curve_max_lateral_error_m: 0.10
+    correction_recenter_heading_rad: 0.17453292519943295
+    correction_recenter_min_distance_m: 0.50
+    # 以下几何来自旧工程accepted/full-cycle-20261102的实车成功精靠。
+    # 当前空间不足以一次收敛时，先向托盘外退让，再走12°以内的有界曲线；
+    # 进入30 cm直线尾段前必须停车并回中舵轮。
+    correction_max_distance_m: 1.95
+    correction_recovery_min_distance_m: 0.85
+    correction_recovery_max_distance_m: 1.55
+    correction_straight_tail_distance_m: 0.30
+    correction_curve_target_offset_m: 0.26
+  placement:
+    center_tolerance_m: 0.05
+    yaw_tolerance_rad: 0.05235987755982989
+  station_4:
+    x_tolerance_m: 0.20
+    y_tolerance_m: 0.20
+    yaw_tolerance_rad: 0.17453292519943295
+    max_approach_distance_m: 1.50
+    max_alignment_corrections: 1
+
+recovery:
+  pose_error_before_contact: navigate_to_reviewed_alignment_then_redock
+  obstacle_during_transport: wait_and_replan
+  obstacle_during_docking: wait_without_local_detour
+  feedback_gap: bounded_stationary_recovery_then_safe_hold
+  insertion_or_transfer_uncertain: safe_hold_and_require_physical_review
+
+failure_policy:
+  operational_hold_exits_process: false
+  parking_heartbeat_required_during_hold: true
+  skip_failed_operation: false
+  invisible_failure_allowed: false
+  # 旧完整循环证明Nav2生命周期恢复后，同一步骤同一目标重发一次可以继续。
+  # 只允许ABORTED使用该预算；取消、第二次失败或装卸动作都不得自动重放。
+  max_navigation_retries_per_step: 1
+  unbounded_identical_retry_allowed: false

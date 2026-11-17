@@ -1,0 +1,268 @@
+[
+  {
+    "run": "cycle_20261117_restart4",
+    "attempt": 1,
+    "transitions": [
+      {
+        "time": 0.8,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.513,
+        "heading_deg": 2.87,
+        "steering_deg": -3.59
+      },
+      {
+        "time": 1.65,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.51,
+        "heading_deg": 3.0,
+        "steering_deg": 10.05
+      },
+      {
+        "time": 21.95,
+        "detail": "pickup correction did not converge in the available distance; returning to the outside approach",
+        "remaining_axis_m": 0.299,
+        "heading_deg": 7.15,
+        "steering_deg": -12.0
+      }
+    ]
+  },
+  {
+    "run": "cycle_20261117_restart4",
+    "attempt": 2,
+    "transitions": [
+      {
+        "time": 0.1,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 0.014,
+        "heading_deg": 2.74,
+        "steering_deg": -12.0
+      },
+      {
+        "time": 22.15,
+        "detail": "pickup axis acquired; stopping before straight-tail steering centering",
+        "remaining_axis_m": 1.002,
+        "heading_deg": 0.65,
+        "steering_deg": 3.75
+      },
+      {
+        "time": 32.85,
+        "detail": "straight-tail alignment drifted while still outside; reacquiring the pickup curve",
+        "remaining_axis_m": 0.412,
+        "heading_deg": 1.81,
+        "steering_deg": 0.0
+      },
+      {
+        "time": 33.25,
+        "detail": "pickup axis acquired; stopping before straight-tail steering centering",
+        "remaining_axis_m": 0.375,
+        "heading_deg": 0.2,
+        "steering_deg": 3.31
+      }
+    ]
+  },
+  {
+    "run": "cycle_20261117_restart4",
+    "attempt": 3,
+    "transitions": [
+      {
+        "time": 0.25,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.523,
+        "heading_deg": -1.86,
+        "steering_deg": 0.13
+      },
+      {
+        "time": 13.25,
+        "detail": "pickup axis acquired; stopping before straight-tail steering centering",
+        "remaining_axis_m": 0.62,
+        "heading_deg": -0.64,
+        "steering_deg": 2.41
+      },
+      {
+        "time": 23.15,
+        "detail": "straight-tail alignment did not converge after bounded correction; returning to the outside approach",
+        "remaining_axis_m": 0.047,
+        "heading_deg": -1.32,
+        "steering_deg": 0.0
+      }
+    ]
+  },
+  {
+    "run": "cycle_20261117_repeat_after_restart",
+    "attempt": 1,
+    "transitions": [
+      {
+        "time": 1.55,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.523,
+        "heading_deg": 2.31,
+        "steering_deg": 9.25
+      },
+      {
+        "time": 1.65,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.495,
+        "heading_deg": 3.9,
+        "steering_deg": 10.73
+      }
+    ]
+  },
+  {
+    "run": "cycle_20261117_repeat_after_restart",
+    "attempt": 2,
+    "transitions": [
+      {
+        "time": 0.1,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 0.044,
+        "heading_deg": 2.68,
+        "steering_deg": 9.68
+      },
+      {
+        "time": 18.15,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.301,
+        "heading_deg": -5.49,
+        "steering_deg": 6.25
+      },
+      {
+        "time": 18.45,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.322,
+        "heading_deg": -1.05,
+        "steering_deg": 0.0
+      },
+      {
+        "time": 18.9,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.36,
+        "heading_deg": -4.43,
+        "steering_deg": -8.95
+      },
+      {
+        "time": 19.5,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.402,
+        "heading_deg": -4.98,
+        "steering_deg": -12.0
+      },
+      {
+        "time": 21.25,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.512,
+        "heading_deg": -1.13,
+        "steering_deg": 3.25
+      },
+      {
+        "time": 21.4,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.522,
+        "heading_deg": -1.49,
+        "steering_deg": 3.24
+      },
+      {
+        "time": 21.6,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.528,
+        "heading_deg": -4.02,
+        "steering_deg": 4.98
+      },
+      {
+        "time": 21.7,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.526,
+        "heading_deg": -3.57,
+        "steering_deg": 6.26
+      },
+      {
+        "time": 29.7,
+        "detail": "straight-tail alignment drifted while still outside; reacquiring the pickup curve",
+        "remaining_axis_m": 1.046,
+        "heading_deg": -1.76,
+        "steering_deg": 0.0
+      },
+      {
+        "time": 30.7,
+        "detail": "pickup axis acquired; stopping before straight-tail steering centering",
+        "remaining_axis_m": 0.983,
+        "heading_deg": -0.64,
+        "steering_deg": 11.93
+      },
+      {
+        "time": 34.15,
+        "detail": "straight-tail alignment drifted while still outside; reacquiring the pickup curve",
+        "remaining_axis_m": 0.893,
+        "heading_deg": 2.29,
+        "steering_deg": 0.0
+      }
+    ]
+  },
+  {
+    "run": "cycle_20261117_repeat_after_restart",
+    "attempt": 3,
+    "transitions": [
+      {
+        "time": 0.95,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.515,
+        "heading_deg": -2.53,
+        "steering_deg": -3.64
+      },
+      {
+        "time": 2.2,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.517,
+        "heading_deg": -0.06,
+        "steering_deg": 8.49
+      },
+      {
+        "time": 2.3,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.529,
+        "heading_deg": -1.41,
+        "steering_deg": 6.22
+      },
+      {
+        "time": 2.45,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.522,
+        "heading_deg": -3.9,
+        "steering_deg": 4.41
+      },
+      {
+        "time": 2.65,
+        "detail": "moving outward on bounded curve to create pickup alignment room",
+        "remaining_axis_m": 1.524,
+        "heading_deg": -2.59,
+        "steering_deg": 0.71
+      },
+      {
+        "time": 13.75,
+        "detail": "pickup axis acquired; stopping before straight-tail steering centering",
+        "remaining_axis_m": 0.849,
+        "heading_deg": -0.18,
+        "steering_deg": 1.29
+      },
+      {
+        "time": 26.65,
+        "detail": "straight-tail alignment did not converge after bounded correction; returning to the outside approach",
+        "remaining_axis_m": 0.051,
+        "heading_deg": -1.54,
+        "steering_deg": 0.0
+      }
+    ]
+  },
+  {
+    "run": "cycle_20261117_repeat_after_restart",
+    "attempt": 4,
+    "transitions": [
+      {
+        "time": 0.7,
+        "detail": "pickup axis acquired; stopping before straight-tail steering centering",
+        "remaining_axis_m": 0.02,
+        "heading_deg": -0.62,
+        "steering_deg": -12.0
+      }
+    ]
+  }
+]

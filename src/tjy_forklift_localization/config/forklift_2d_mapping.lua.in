@@ -1,0 +1,63 @@
+-- Generated for offline rosbag2 mapping from the three authoritative V2 YAML
+-- files. It deliberately has no pure-localization trimmer or loaded pbstream.
+include "map_builder.lua"
+include "trajectory_builder.lua"
+
+options = {
+  map_builder = MAP_BUILDER,
+  trajectory_builder = TRAJECTORY_BUILDER,
+  map_frame = "@MAP_FRAME@",
+  tracking_frame = "@TRACKING_FRAME@",
+  published_frame = "@PUBLISHED_FRAME@",
+  odom_frame = "@ODOM_FRAME@",
+  provide_odom_frame = @PROVIDE_ODOM_FRAME@,
+  publish_frame_projected_to_2d = @PUBLISH_FRAME_PROJECTED_TO_2D@,
+  publish_tracked_pose = @PUBLISH_TRACKED_POSE@,
+  use_pose_extrapolator = @USE_POSE_EXTRAPOLATOR@,
+  use_odometry = @USE_ODOMETRY@,
+  use_nav_sat = false,
+  use_landmarks = false,
+  -- C32 is the one and only range source. OLEI topics are not remapped or
+  -- named anywhere in this mapping configuration.
+  num_laser_scans = 1,
+  num_multi_echo_laser_scans = 0,
+  num_subdivisions_per_laser_scan = 1,
+  num_point_clouds = 0,
+  lookup_transform_timeout_sec = @LOOKUP_TRANSFORM_TIMEOUT_S@,
+  submap_publish_period_sec = @SUBMAP_PUBLISH_PERIOD_S@,
+  pose_publish_period_sec = @POSE_PUBLISH_PERIOD_S@,
+  trajectory_publish_period_sec = @TRAJECTORY_PUBLISH_PERIOD_S@,
+  rangefinder_sampling_ratio = @RANGEFINDER_SAMPLING_RATIO@,
+  odometry_sampling_ratio = 1.,
+  fixed_frame_pose_sampling_ratio = 1.,
+  imu_sampling_ratio = @IMU_SAMPLING_RATIO@,
+  landmarks_sampling_ratio = 1.,
+}
+
+MAP_BUILDER.use_trajectory_builder_2d = true
+MAP_BUILDER.num_background_threads = @NUM_BACKGROUND_THREADS@
+
+TRAJECTORY_BUILDER_2D.use_imu_data = @USE_IMU_DATA@
+TRAJECTORY_BUILDER_2D.min_range = @MIN_RANGE_M@
+TRAJECTORY_BUILDER_2D.max_range = @MAX_RANGE_M@
+TRAJECTORY_BUILDER_2D.min_z = @MIN_Z_M@
+TRAJECTORY_BUILDER_2D.max_z = @MAX_Z_M@
+TRAJECTORY_BUILDER_2D.missing_data_ray_length = @MISSING_DATA_RAY_LENGTH_M@
+TRAJECTORY_BUILDER_2D.num_accumulated_range_data = @NUM_ACCUMULATED_RANGE_DATA@
+TRAJECTORY_BUILDER_2D.voxel_filter_size = @VOXEL_FILTER_SIZE_M@
+TRAJECTORY_BUILDER_2D.use_online_correlative_scan_matching = @USE_ONLINE_CORRELATIVE_SCAN_MATCHING@
+TRAJECTORY_BUILDER_2D.real_time_correlative_scan_matcher.linear_search_window = @LINEAR_SEARCH_WINDOW_M@
+TRAJECTORY_BUILDER_2D.real_time_correlative_scan_matcher.angular_search_window = @ANGULAR_SEARCH_WINDOW_RAD@
+TRAJECTORY_BUILDER_2D.motion_filter.max_time_seconds = @MOTION_FILTER_MAX_TIME_S@
+TRAJECTORY_BUILDER_2D.motion_filter.max_distance_meters = @MOTION_FILTER_MAX_DISTANCE_M@
+TRAJECTORY_BUILDER_2D.motion_filter.max_angle_radians = @MOTION_FILTER_MAX_ANGLE_RAD@
+TRAJECTORY_BUILDER_2D.submaps.num_range_data = @SUBMAP_NUM_RANGE_DATA@
+TRAJECTORY_BUILDER_2D.submaps.grid_options_2d.resolution = @SUBMAP_RESOLUTION_M@
+
+POSE_GRAPH.optimize_every_n_nodes = @OPTIMIZE_EVERY_N_NODES@
+POSE_GRAPH.constraint_builder.sampling_ratio = @CONSTRAINT_SAMPLING_RATIO@
+POSE_GRAPH.global_sampling_ratio = @GLOBAL_SAMPLING_RATIO@
+POSE_GRAPH.constraint_builder.min_score = @CONSTRAINT_MIN_SCORE@
+POSE_GRAPH.constraint_builder.global_localization_min_score = @GLOBAL_LOCALIZATION_MIN_SCORE@
+
+return options

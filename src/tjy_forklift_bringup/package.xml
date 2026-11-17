@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>tjy_forklift_bringup</name>
+  <version>0.1.0</version>
+  <description>Minimal production launch, attended teleop and one-owner preflight.</description>
+  <maintainer email="robotics@example.com">TJY Robotics</maintainer>
+  <license>Proprietary</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>ament_index_cpp</depend>
+  <depend>geometry_msgs</depend>
+  <depend>lifecycle_msgs</depend>
+  <depend>nav2_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_action</depend>
+  <depend>tjy_forklift_config</depend>
+  <depend>tjy_forklift_docking</depend>
+  <depend>tjy_forklift_hardware</depend>
+  <depend>tjy_forklift_interfaces</depend>
+  <depend>tjy_forklift_mission</depend>
+  <depend>tjy_forklift_sensors</depend>
+  <depend>tf2_ros</depend>
+  <depend>yaml-cpp</depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>nav2_lifecycle_manager</exec_depend>
+  <exec_depend>tjy_forklift_localization</exec_depend>
+  <exec_depend>tjy_forklift_navigation</exec_depend>
+  <exec_depend>tjy_forklift_safety</exec_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>tjy_forklift_safety</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

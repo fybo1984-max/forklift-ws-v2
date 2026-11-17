@@ -1,0 +1,447 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+workspace_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+command_name="${1:-help}"
+
+# pgrep only ever skips its own PID. A bare `pgrep -f <pattern>` inside this
+# script therefore matches this script itself (`bash ./forklift status`
+# contains "forklift") and any caller shell whose command line embeds the
+# pattern text (for example a remote `bash -c "./forklift park-only ..."`
+# wrapper). Both are false positives that blocked real field startups
+# (2026-10-27 sessions A and B2). Print the PIDs of genuine fleet processes
+# only: drop this script's own ancestor chain before reporting a match.
+_fleet_ancestor_pids() {
+  local pid="$$" ppid
+  while [[ "$pid" =~ ^[1-9][0-9]*$ ]] && [[ "$pid" != 1 ]]; do
+    printf '%s\n' "$pid"
+    ppid="$(sed -n 's/^PPid:[[:space:]]*//p' "/proc/$pid/status" 2>/dev/null || true)"
+    [[ "$ppid" =~ ^[1-9][0-9]*$ ]] || return 0
+    pid="$ppid"
+  done
+  return 0
+}
+
+_fleet_pids() {
+  local pattern="$1" pid candidate ancestor
+  local -a ancestors=()
+  local -a ancestor_cmdlines=()
+  mapfile -t ancestors < <(_fleet_ancestor_pids)
+  for ancestor in "${ancestors[@]}"; do
+    ancestor_cmdlines+=("$(cat "/proc/$ancestor/cmdline" 2>/dev/null | tr '\0' '\n' || true)")
+  done
+  for pid in $(pgrep -f "$pattern" 2>/dev/null || true); do
+    [[ " ${ancestors[*]-} " == *" $pid "* ]] && continue
+    candidate="$(cat "/proc/$pid/cmdline" 2>/dev/null | tr '\0' '\n' || true)"
+    # A vanished process (pgrep/read race) has no cmdline left to judge.
+    [[ -z "$candidate" ]] && continue
+    # Bash forks argv-mirroring subshells for this script's own command and
+    # process substitutions, and a caller's background subshell copies the
+    # caller's argv; all share an ancestor's cmdline byte for byte. None of
+    # them is a fleet process, so drop cmdline-identical candidates too.
+    for ancestor in "${ancestor_cmdlines[@]}"; do
+      [[ -n "$ancestor" && "$candidate" == "$ancestor" ]] && continue 2
+    done
+    printf '%s\n' "$pid"
+  done
+  return 0
+}
+
+# Exit 0 only when a real fleet process (never this script's own process
+# chain) matches the extended regex.
+_fleet_running() {
+  [[ -n "$(_fleet_pids "$1")" ]]
+}
+
+_finite_number() {
+  [[ "$1" =~ ^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$ ]]
+}
+
+# 可写CAN入口和生产入口只能使用刚刚构建安装的三份权威配置。源码与
+# install不一致说明接口配置程序和owner将读取两套事实，必须先停止。
+_require_installed_configs_match() {
+  local installed_dir="$workspace_dir/install/tjy_forklift_config/share/tjy_forklift_config/config"
+  local name
+  for name in vehicle.yaml sensors.yaml mission.yaml; do
+    if [[ ! -f "$installed_dir/$name" ]] ||
+      ! cmp -s "$workspace_dir/config/$name" "$installed_dir/$name"; then
+      printf '%s\n' "拒绝启动：源码与安装配置不一致（$name），请先运行 ./forklift build" >&2
+      return 2
+    fi
+  done
+}
+
+case "$command_name" in
+  help)
+    printf '%s\n' \
+      'TJY Forklift V2 commands:' \
+      '  ./forklift check          offline configuration/map validation' \
+      '  ./forklift build          build only the admitted V2 packages' \
+      '  ./forklift speed [--navigation MPS] [--precision MPS] [--insertion MPS] [--withdrawal MPS] [--retreat MPS] [--apply]  offline tuning' \
+      '  ./forklift status         read-only process and CAN link status' \
+      '  ./forklift can-interfaces --check|--auto|--passive|--owner' \
+      '  ./forklift verify-can-roles --steering-log FILE --drive-lift-log FILE' \
+      '  ./forklift mission-initialize --confirm-empty-field --confirm-empty-vehicle [--replace-existing]' \
+      '  sudo ./forklift cycle --confirm-field-ready  new cycle from reset station 4' \
+      '  ./forklift mission-recover-before-contact --resume-action-progress N --confirm-before-contact' \
+      '  ./forklift mission-recover-after-manual-withdraw   preview confirmed manual pickup reset' \
+      '  ./forklift map-2d --bag DIR --candidate NAME' \
+      '  ./forklift map-3d-replay  locked until mapping_3d replay exists' \
+      '  ./forklift keyboard-teleop --envelope FILE  attended low-speed manual control' \
+      '  ./forklift run --envelope FILE --initial-pose-station 4  start from confirmed station 4' \
+      '  ./forklift run --envelope FILE --initial-pose X Y YAW  start from a confirmed map pose'
+    ;;
+  check)
+    exec python3 "$workspace_dir/tools/config_check.py"
+    ;;
+  speed)
+    shift
+    exec python3 "$workspace_dir/tools/speed_config.py" "$@"
+    ;;
+  build)
+    # A caller may already have sourced an unrelated ROS workspace. Clear all
+    # package-discovery overlays so /opt/ros/humble is the only build underlay.
+    unset AMENT_PREFIX_PATH CMAKE_PREFIX_PATH COLCON_PREFIX_PATH ROS_PACKAGE_PATH
+    unset ROS_DISTRO ROS_VERSION ROS_PYTHON_VERSION AMENT_CURRENT_PREFIX
+    unset PYTHONPATH LD_LIBRARY_PATH PKG_CONFIG_PATH CPATH CPLUS_INCLUDE_PATH
+    # ROS Humble's generated setup reads optional shell variables, so source
+    # it without nounset and restore strict mode before invoking the build.
+    set +u
+    source /opt/ros/humble/setup.bash
+    set -u
+    exec colcon --log-base "$workspace_dir/log" build \
+      --base-paths "$workspace_dir/src" \
+      --build-base "$workspace_dir/build" \
+      --install-base "$workspace_dir/install" \
+      --symlink-install \
+      --cmake-args -DBUILD_TESTING=ON
+    ;;
+  status)
+    printf '%s\n' 'Read-only process matches:'
+    while read -r fleet_pid; do
+      ps -o pid=,args= -p "$fleet_pid" 2>/dev/null || true
+    done < <(_fleet_pids 'forklift|cartographer|nav2')
+    for interface in can_steering can_drive_lift; do
+      if ip link show "$interface" >/dev/null 2>&1; then
+        ip -details -statistics link show "$interface"
+      else
+        printf '%s\n' "$interface: missing"
+      fi
+    done
+    ;;
+  verify-can-roles)
+    verifier="$workspace_dir/install/tjy_forklift_hardware/lib/tjy_forklift_hardware/tjy_can_role_verify"
+    if [[ ! -x "$verifier" ]]; then
+      printf '%s\n' 'offline role verifier is not built; run ./forklift build first' >&2
+      exit 2
+    fi
+    shift
+    exec "$verifier" "$@"
+    ;;
+  cycle)
+    if _fleet_running 'auto_car_tjy|forklift_can_owner|forklift_minimal_motion_runtime|forklift_keyboard_teleop|nav2_controller|nav2_bt_navigator|forklift_navigation_intent|cartographer_node'; then
+      printf '%s\n' '拒绝新建循环：车辆或导航进程正在运行' >&2
+      exit 2
+    fi
+    _require_installed_configs_match
+    shift
+    exec python3 "$workspace_dir/tools/start_cycle.py" "$@"
+    ;;
+  mission-initialize)
+    initializer="$workspace_dir/install/tjy_forklift_mission/lib/tjy_forklift_mission/forklift_mission_initialize"
+    if [[ ! -x "$initializer" ]]; then
+      printf '%s\n' 'Mission初始化程序尚未编译，请先运行 ./forklift build' >&2
+      exit 2
+    fi
+    if _fleet_running 'forklift_minimal_motion_runtime|forklift_keyboard_teleop|nav2_controller|nav2_bt_navigator|forklift_can_owner'; then
+      printf '%s\n' '拒绝初始化：叉车任务或运动进程正在运行，请先安全停用并确认持续PARK' >&2
+      exit 2
+    fi
+    shift
+    exec "$initializer" \
+      --vehicle-config "$workspace_dir/config/vehicle.yaml" \
+      --mission-config "$workspace_dir/config/mission.yaml" \
+      "$@"
+    ;;
+  mission-recover-before-contact|mission-recover-after-manual-withdraw)
+    initializer="$workspace_dir/install/tjy_forklift_mission/lib/tjy_forklift_mission/forklift_mission_initialize"
+    if [[ ! -x "$initializer" ]]; then
+      printf '%s\n' 'Mission恢复程序尚未编译，请先运行 ./forklift build' >&2
+      exit 2
+    fi
+    if _fleet_running 'forklift_minimal_motion_runtime|forklift_keyboard_teleop|nav2_controller|nav2_bt_navigator|forklift_can_owner'; then
+      printf '%s\n' '拒绝恢复：叉车任务或运动进程正在运行，请先安全停用并确认持续PARK' >&2
+      exit 2
+    fi
+    recovery_mode="$1"
+    shift
+    if [[ "$recovery_mode" == mission-recover-after-manual-withdraw ]]; then
+      set -- --manual-pickup-reset "$@"
+    fi
+    exec "$initializer" \
+      --vehicle-config "$workspace_dir/config/vehicle.yaml" \
+      --mission-config "$workspace_dir/config/mission.yaml" \
+      "$@"
+    ;;
+  can-interfaces)
+    configurator="$workspace_dir/install/tjy_forklift_hardware/lib/tjy_forklift_hardware/forklift_can_interface_config"
+    if [[ ! -x "$configurator" ]]; then
+      printf '%s\n' '双PCAN配置程序尚未编译，请先运行 ./forklift build' >&2
+      exit 2
+    fi
+    shift
+    if (($# != 1)) || [[ "$1" != "--check" && "$1" != "--auto" && "$1" != "--passive" && "$1" != "--owner" ]]; then
+      printf '%s\n' '用法: ./forklift can-interfaces --check|--auto|--passive|--owner' >&2
+      exit 2
+    fi
+    if [[ "$1" == "--auto" || "$1" == "--owner" ]]; then
+      if _fleet_running 'auto_car_tjy|forklift_can_owner|forklift_minimal_motion_runtime|forklift_keyboard_teleop|nav2_controller|nav2_bt_navigator'; then
+        printf '%s\n' '拒绝切换可写CAN：检测到旧owner或另一套叉车/导航进程' >&2
+        exit 2
+      fi
+      _require_installed_configs_match
+    fi
+    exec "$configurator" "$workspace_dir/config/vehicle.yaml" "$1"
+    ;;
+  keyboard-teleop)
+    shift
+    envelope_record=''
+    if (($# == 2)) && [[ "$1" == "--envelope" ]]; then
+      envelope_record="$2"
+    else
+      printf '%s\n' '用法: ./forklift keyboard-teleop --envelope /绝对路径/现场记录.yaml' >&2
+      exit 2
+    fi
+    if [[ "$envelope_record" != /* || ! -f "$envelope_record" ]]; then
+      printf '%s\n' '--envelope必须是已存在的绝对路径文件' >&2
+      exit 2
+    fi
+    if _fleet_running 'auto_car_tjy|forklift_can_owner|forklift_minimal_motion_runtime|forklift_keyboard_teleop|nav2_controller|nav2_bt_navigator'; then
+      printf '%s\n' '拒绝启动：检测到旧owner或另一套叉车/导航进程' >&2
+      exit 2
+    fi
+    _require_installed_configs_match
+    runner="$workspace_dir/install/tjy_forklift_bringup/lib/tjy_forklift_bringup/forklift_keyboard_teleop"
+    configurator="$workspace_dir/install/tjy_forklift_hardware/lib/tjy_forklift_hardware/forklift_can_interface_config"
+    if [[ ! -x "$runner" ]]; then
+      printf '%s\n' '键盘遥控入口尚未编译，请先运行./forklift build' >&2
+      exit 2
+    fi
+    if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
+      printf '%s\n' '键盘遥控必须以root启动，确保退出后恢复双PCAN只听模式' >&2
+      exit 2
+    fi
+    unset AMENT_PREFIX_PATH CMAKE_PREFIX_PATH COLCON_PREFIX_PATH ROS_PACKAGE_PATH
+    unset ROS_DISTRO ROS_VERSION ROS_PYTHON_VERSION AMENT_CURRENT_PREFIX
+    unset PYTHONPATH LD_LIBRARY_PATH PKG_CONFIG_PATH CPATH CPLUS_INCLUDE_PATH
+    set +u
+    source /opt/ros/humble/setup.bash
+    source "$workspace_dir/install/setup.bash"
+    set -u
+    "$runner" --preflight-only "$envelope_record"
+    owner_configuration_attempted=0
+    _restore_keyboard_can_passive() {
+      if [[ "$owner_configuration_attempted" -eq 1 ]]; then
+        "$configurator" "$workspace_dir/config/vehicle.yaml" --passive ||
+          printf '%s\n' '警告：自动恢复双PCAN只听失败，请立即执行 ./forklift can-interfaces --passive' >&2
+        owner_configuration_attempted=0
+      fi
+    }
+    trap _restore_keyboard_can_passive EXIT
+    owner_configuration_attempted=1
+    "$configurator" "$workspace_dir/config/vehicle.yaml" --owner
+    set +e
+    "$runner" "$envelope_record"
+    result=$?
+    set -e
+    exit "$result"
+    ;;
+  map-2d)
+    shift
+    bag_directory=''
+    candidate_name=''
+    while (($# > 0)); do
+      case "$1" in
+        --bag)
+          (($# >= 2)) || { printf '%s\n' '--bag requires a directory' >&2; exit 2; }
+          bag_directory="$2"
+          shift 2
+          ;;
+        --candidate)
+          (($# >= 2)) || { printf '%s\n' '--candidate requires a name' >&2; exit 2; }
+          candidate_name="$2"
+          shift 2
+          ;;
+        *)
+          printf '%s\n' "unknown map-2d argument: $1" >&2
+          exit 2
+          ;;
+      esac
+    done
+    if [[ "$bag_directory" != /* || ! -d "$bag_directory" ]]; then
+      printf '%s\n' '--bag must be an existing absolute rosbag2 directory' >&2
+      exit 2
+    fi
+    if [[ ! "$candidate_name" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]]; then
+      printf '%s\n' '--candidate must use letters, numbers, underscore or hyphen' >&2
+      exit 2
+    fi
+    if _fleet_running 'forklift_can_owner|forklift_minimal_motion_runtime|forklift_keyboard_teleop|forklift_docking_node|nav2_controller|nav2_bt_navigator|forklift_navigation_intent'; then
+      printf '%s\n' 'map-2d refused: a live mission or motion-capable process is running' >&2
+      exit 2
+    fi
+    if [[ ! -f "$workspace_dir/install/tjy_forklift_localization/share/tjy_forklift_localization/launch/offline_mapping_2d.launch.py" ]]; then
+      printf '%s\n' 'offline mapping is not built; run ./forklift build first' >&2
+      exit 2
+    fi
+    unset AMENT_PREFIX_PATH CMAKE_PREFIX_PATH COLCON_PREFIX_PATH ROS_PACKAGE_PATH
+    unset ROS_DISTRO ROS_VERSION ROS_PYTHON_VERSION AMENT_CURRENT_PREFIX
+    unset PYTHONPATH LD_LIBRARY_PATH PKG_CONFIG_PATH CPATH CPLUS_INCLUDE_PATH
+    set +u
+    source /opt/ros/humble/setup.bash
+    source "$workspace_dir/install/setup.bash"
+    set -u
+    exec ros2 launch tjy_forklift_localization offline_mapping_2d.launch.py \
+      start_mapping:=true \
+      bag_directory:="$bag_directory" \
+      candidate_name:="$candidate_name"
+    ;;
+  run)
+    shift
+    preflight_only=0
+    envelope_record=''
+    localization_initial_source=''
+    localization_initial_x=''
+    localization_initial_y=''
+    localization_initial_yaw=''
+    while (($# > 0)); do
+      case "$1" in
+        --preflight-only)
+          preflight_only=1
+          shift
+          ;;
+        --envelope)
+          (($# >= 2)) || { printf '%s\n' '--envelope需要一个文件路径' >&2; exit 2; }
+          envelope_record="$2"
+          shift 2
+          ;;
+        --initial-pose-station)
+          (($# >= 2)) || { printf '%s\n' '--initial-pose-station需要站点编号' >&2; exit 2; }
+          if [[ "$2" != "4" ]]; then
+            printf '%s\n' '当前只有4号位具有无歧义的停车起点；其他位置请使用--initial-pose X Y YAW' >&2
+            exit 2
+          fi
+          [[ -z "$localization_initial_source" ]] || { printf '%s\n' '定位起点只能指定一次' >&2; exit 2; }
+          localization_initial_source='station_4'
+          shift 2
+          ;;
+        --initial-pose)
+          (($# >= 4)) || { printf '%s\n' '--initial-pose需要map坐标X Y YAW三个数值' >&2; exit 2; }
+          [[ -z "$localization_initial_source" ]] || { printf '%s\n' '定位起点只能指定一次' >&2; exit 2; }
+          if ! _finite_number "$2" || ! _finite_number "$3" || ! _finite_number "$4"; then
+            printf '%s\n' '--initial-pose的X Y YAW必须是有限数值' >&2
+            exit 2
+          fi
+          localization_initial_source='explicit'
+          localization_initial_x="$2"
+          localization_initial_y="$3"
+          localization_initial_yaw="$4"
+          shift 4
+          ;;
+        *)
+          printf '%s\n' "未知run参数: $1" >&2
+          exit 2
+          ;;
+      esac
+    done
+    if [[ "$envelope_record" != /* || ! -f "$envelope_record" ]]; then
+      printf '%s\n' '--envelope必须是已存在的绝对路径文件' >&2
+      exit 2
+    fi
+    if [[ -z "$localization_initial_source" ]]; then
+      printf '%s\n' '拒绝无约束定位：请明确--initial-pose-station 4或--initial-pose X Y YAW' >&2
+      exit 2
+    fi
+    if _fleet_running 'auto_car_tjy|forklift_can_owner|forklift_minimal_motion_runtime|forklift_keyboard_teleop|nav2_controller|nav2_bt_navigator|forklift_navigation_intent|cartographer_node'; then
+      printf '%s\n' '拒绝启动：检测到旧工程或另一套叉车/导航进程，请先安全停用并核对唯一CAN写入者' >&2
+      exit 2
+    fi
+    _require_installed_configs_match
+    if [[ ! -f "$workspace_dir/install/tjy_forklift_bringup/share/tjy_forklift_bringup/launch/minimal_production.launch.py" ]]; then
+      printf '%s\n' '最小生产启动入口尚未编译安装，请先运行./forklift build' >&2
+      exit 2
+    fi
+    dependency_setup="$workspace_dir/dependencies/install/setup.bash"
+    if [[ ! -f "$dependency_setup" ]]; then
+      printf '%s\n' 'C32官方驱动依赖尚未安装到dependencies/install，拒绝启动不完整生产链' >&2
+      exit 2
+    fi
+    unset AMENT_PREFIX_PATH CMAKE_PREFIX_PATH COLCON_PREFIX_PATH ROS_PACKAGE_PATH
+    unset ROS_DISTRO ROS_VERSION ROS_PYTHON_VERSION AMENT_CURRENT_PREFIX
+    unset PYTHONPATH LD_LIBRARY_PATH PKG_CONFIG_PATH CPATH CPLUS_INCLUDE_PATH
+    set +u
+    source /opt/ros/humble/setup.bash
+    source "$dependency_setup"
+    source "$workspace_dir/install/setup.bash"
+    # 工作区历史构建链中仍记录过旧的独立Lslidar前缀；最后重新叠加已准入的
+    # dependencies/install，保证驱动和消息始终从同一V2依赖前缀解析。
+    source "$workspace_dir/dependencies/install/local_setup.bash"
+    export AMENT_PREFIX_PATH="$workspace_dir/dependencies/install:${AMENT_PREFIX_PATH:-}"
+    export LD_LIBRARY_PATH="$workspace_dir/dependencies/install/lib:${LD_LIBRARY_PATH:-}"
+    export PYTHONPATH="$workspace_dir/dependencies/install/local/lib/python3.10/dist-packages:${PYTHONPATH:-}"
+    set -u
+    minimal_runtime="$workspace_dir/install/tjy_forklift_bringup/lib/tjy_forklift_bringup/forklift_minimal_motion_runtime"
+    configurator="$workspace_dir/install/tjy_forklift_hardware/lib/tjy_forklift_hardware/forklift_can_interface_config"
+    if [[ ! -x "$minimal_runtime" ]]; then
+      printf '%s\n' '最小Owner入口尚未编译安装，请先运行./forklift build' >&2
+      exit 2
+    fi
+    if [[ "$preflight_only" -eq 0 && "${EUID:-$(id -u)}" -ne 0 ]]; then
+      printf '%s\n' '生产启动必须以root执行，确保退出路径能恢复双PCAN只听模式' >&2
+      exit 2
+    fi
+    # 只核验本次实际使用的Owner、感知、定位、Safety和Nav2。旧Mission、
+    # Docking、Diagnostics及八模块readiness不再参与最小生产链启动。
+    "$minimal_runtime" --preflight-only "$envelope_record"
+    if [[ "$preflight_only" -eq 1 ]]; then
+      exit 0
+    fi
+    owner_configuration_attempted=0
+    _restore_production_can_passive() {
+      if [[ "$owner_configuration_attempted" -eq 1 ]]; then
+        "$configurator" "$workspace_dir/config/vehicle.yaml" --passive ||
+          printf '%s\n' '警告：自动恢复双PCAN只听失败，请立即执行 ./forklift can-interfaces --passive' >&2
+        owner_configuration_attempted=0
+      fi
+    }
+    trap _restore_production_can_passive EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    owner_configuration_attempted=1
+    "$configurator" "$workspace_dir/config/vehicle.yaml" --owner
+    launch_arguments=(
+      "envelope_record:=$envelope_record"
+      "initial_pose_source:=$localization_initial_source"
+    )
+    if [[ "$localization_initial_source" == "explicit" ]]; then
+      launch_arguments+=(
+        "initial_pose_x:=$localization_initial_x"
+        "initial_pose_y:=$localization_initial_y"
+        "initial_pose_yaw:=$localization_initial_yaw"
+      )
+    fi
+    set +e
+    ros2 launch tjy_forklift_bringup minimal_production.launch.py "${launch_arguments[@]}"
+    result=$?
+    set -e
+    exit "$result"
+    ;;
+  map-3d-replay)
+    printf '%s\n' "$command_name is safety-locked; see docs/IMPLEMENTATION_STATUS.md" >&2
+    exit 2
+    ;;
+  *)
+    printf '%s\n' "unknown command: $command_name" >&2
+    exit 2
+    ;;
+esac

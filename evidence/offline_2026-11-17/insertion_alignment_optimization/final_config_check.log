@@ -1,0 +1,2 @@
+PASS: V2 configuration, map, and offline safety declarations are consistent
+SAFE: no ROS, CAN, network socket, or vehicle output was opened

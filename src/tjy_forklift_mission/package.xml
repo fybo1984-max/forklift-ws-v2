@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>tjy_forklift_mission</name>
+  <version>0.1.0</version>
+  <description>Fixed transport-cycle definition and atomic task snapshot.</description>
+  <maintainer email="robotics@example.com">TJY Robotics</maintainer>
+  <license>Proprietary</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>tjy_forklift_config</depend>
+  <depend>tjy_forklift_interfaces</depend>
+  <depend>tjy_forklift_hardware</depend>
+  <depend>yaml-cpp</depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

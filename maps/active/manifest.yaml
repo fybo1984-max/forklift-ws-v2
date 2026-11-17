@@ -1,0 +1,26 @@
+schema_version: 1
+status: active_migrated_verified_baseline
+approved_source_date: 2026-09-04
+migrated_at: 2026-10-23T17:15:12+08:00
+source_workspace: /home/jetson/auto_car_tjy
+
+localization_state:
+  file: site_mapping_2d_20260902_174638.pbstream
+  sha256: 3e6d18a1d230d3555f84ea419095cb03dfaefee2c3e7c9690cb32e978c4844a7
+
+navigation_yaml:
+  file: site_mapping_2d_20260902_174638_nav_blocked_gap_20260904.yaml
+  sha256: 3309dcc74fcd1fe5ec7e2c36668552fae6aa07f5af89d98ebbce5ad054c17658
+
+navigation_image:
+  file: site_mapping_2d_20260902_174638_nav_blocked_gap_20260904.pgm
+  sha256: 88314081f1873ea0f7ffec1ce0527f18425f6c01d56198b306e7e65886671863
+  resolution_m: 0.05
+  origin: [-3.84, -5.11, 0.0]
+  dimensions_cells: [732, 443]
+  virtual_wall_purpose: close_operator_marked_no_passage_gap
+
+prohibited_as_active:
+  - site_route_2d_20260902_194332
+  - site_mapping_2d_20260902_174638_nav_walls_shifted_1m
+

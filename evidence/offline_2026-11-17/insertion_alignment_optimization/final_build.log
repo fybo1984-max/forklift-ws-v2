@@ -1,0 +1,22 @@
+Starting >>> tjy_forklift_config
+Starting >>> tjy_forklift_interfaces
+Finished <<< tjy_forklift_config [0.30s]
+Finished <<< tjy_forklift_interfaces [1.20s]
+Starting >>> tjy_forklift_sensors
+Starting >>> tjy_forklift_hardware
+Finished <<< tjy_forklift_sensors [0.75s]
+Starting >>> tjy_forklift_docking
+Starting >>> tjy_forklift_localization
+Starting >>> tjy_forklift_navigation
+Starting >>> tjy_forklift_safety
+Finished <<< tjy_forklift_hardware [0.89s]
+Starting >>> tjy_forklift_mission
+Finished <<< tjy_forklift_docking [0.64s]
+Finished <<< tjy_forklift_safety [0.71s]
+Finished <<< tjy_forklift_localization [0.77s]
+Finished <<< tjy_forklift_mission [0.66s]
+Finished <<< tjy_forklift_navigation [0.83s]
+Starting >>> tjy_forklift_bringup
+Finished <<< tjy_forklift_bringup [0.47s]
+
+Summary: 10 packages finished [3.62s]

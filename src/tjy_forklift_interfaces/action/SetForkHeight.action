@@ -1,0 +1,18 @@
+# Request an absolute calibrated fork height; raw CAN demand stays in hardware.
+uint64 mission_epoch
+uint64 action_token
+float64 target_height_m
+float64 tolerance_m
+---
+uint64 mission_epoch
+uint64 action_token
+bool success
+string message
+float64 final_height_m
+---
+uint64 mission_epoch
+uint64 action_token
+string phase
+float64 current_height_m
+float64 error_m
+tjy_forklift_interfaces/DockingTransferStatus transfer_status

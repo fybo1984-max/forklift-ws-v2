@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>tjy_forklift_hardware</name>
+  <version>0.1.0</version>
+  <description>Fail-closed dual-PCAN ownership, protocol, arbitration, heartbeat, and SocketCAN transport.</description>
+  <maintainer email="jetson@example.com">jetson</maintainer>
+  <license>Proprietary</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>ament_index_cpp</depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_action</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>tjy_forklift_config</depend>
+  <depend>tjy_forklift_interfaces</depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

@@ -1,0 +1,91 @@
+{
+  "recorded_at": "2026-11-17T15:14:52.453913+08:00",
+  "round": "cycle_20261117_postcharge",
+  "route": "4→1取→2放→1取→3放→4",
+  "same_process_complete": true,
+  "runtime_pids": [
+    "6762"
+  ],
+  "maintenance_restart_during_cycle": false,
+  "manual_motion_during_cycle": false,
+  "duration_from_task_load_to_final_park_s": 884.1277823448181,
+  "task_started_at": 1794898665.132805,
+  "task_final_park_at": 1794899549.2605875,
+  "final_snapshot": {
+    "format_version": 4,
+    "current_step": 5,
+    "action_progress": 0,
+    "task_epoch": 6,
+    "revision": 57,
+    "state": "complete",
+    "recovery_boundary": "reversible",
+    "load_state": "empty",
+    "plan": [
+      {
+        "station_id": 1,
+        "operation": "pickup"
+      },
+      {
+        "station_id": 2,
+        "operation": "dropoff"
+      },
+      {
+        "station_id": 1,
+        "operation": "pickup"
+      },
+      {
+        "station_id": 3,
+        "operation": "dropoff"
+      },
+      {
+        "station_id": 4,
+        "operation": "navigation"
+      }
+    ]
+  },
+  "parking_evidence": "park_acceptance.json",
+  "park_20s_passed": true,
+  "can_listen_only_after_exit": true,
+  "precision_retries": {
+    "total": 3,
+    "first_pickup": 2,
+    "second_pickup": 1
+  },
+  "observed_max_abs_traction_speed_mps": 0.40227900502873565,
+  "localization_issue_masks_after_startup": {
+    "0": 1687
+  },
+  "operational_hold_log_entry_counts": {
+    "hardware feedback lease expired": 10,
+    "近场Safety保持停车，向唯一Owner声明已核验的退离方向，剩余1.058 m，横偏-0.017 m，航向差-0.0297 rad，沿向进度+1.092 m": 1,
+    "near-field safety requests parking hold; task preserved": 2,
+    "owner cycle did not acknowledge the exact heartbeat": 2,
+    "近场Safety保持停车，向唯一Owner声明已核验的退离方向，剩余1.028 m，横偏+0.005 m，航向差-0.0051 rad，沿向进度+1.122 m": 1
+  },
+  "holds_note": "Counts are logged transitions, not independent faults. All resolved within the same process before completion.",
+  "navigation_bag_message_count": 568626,
+  "configuration_sha256": {
+    "vehicle.yaml": "ac13f0b6f5e2deb0a5e5d3e44e7e3df6a971ea9950124b230deb3c7dad51432a",
+    "sensors.yaml": "d1a069f3a4e6837a90f17f351a00c4687d08a7163ef8cd6b020c85d59ff59e37",
+    "mission.yaml": "4a3b3a6e5aa8448e78210580242a0d321f9ffe149441bb7b7356ce9270515741"
+  },
+  "supplemental_depth_bag_message_count": 0,
+  "supplemental_depth_capture_issue": "Inherited ROS_DOMAIN_ID=30 while production uses 0. Precision raw depth acquisition failed; main CAN/navigation/observation recordings are present.",
+  "remaining_acceptance": [
+    "fixed-version repeat cycles",
+    "precision smoothness and reduced retries"
+  ],
+  "cpu_comparison_to_legacy": "not measured under comparable conditions",
+  "operator_obstacle_confirmation": {
+    "recorded_at": "2026-11-17T15:23:30.746238+08:00",
+    "obstacles_present_in_this_round": true,
+    "evaluation": "上一轮就是带障碍的，验收结果很完美",
+    "source": "user现场确认"
+  },
+  "acceptance": {
+    "complete_cycle_with_obstacles": "passed",
+    "automatic_return_to_station4": "passed",
+    "final_20s_park": "passed",
+    "operator_accepted": true
+  }
+}

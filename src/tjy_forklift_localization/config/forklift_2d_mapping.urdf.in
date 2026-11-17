@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- Generated from vehicle.yaml and sensors.yaml for offline Cartographer only. -->
+<robot name="tjy_forklift_mapping">
+  <link name="@BASE_FRAME@"/>
+  <link name="@SCAN_FRAME@"/>
+  <link name="@IMU_FRAME@"/>
+
+  <joint name="base_to_c32_ground_scan" type="fixed">
+    <parent link="@BASE_FRAME@"/>
+    <child link="@SCAN_FRAME@"/>
+    <origin xyz="@SCAN_X@ @SCAN_Y@ @SCAN_Z@" rpy="@SCAN_ROLL@ @SCAN_PITCH@ @SCAN_YAW@"/>
+  </joint>
+  <joint name="base_to_h30_imu" type="fixed">
+    <parent link="@BASE_FRAME@"/>
+    <child link="@IMU_FRAME@"/>
+    <origin xyz="@IMU_X@ @IMU_Y@ @IMU_Z@" rpy="@IMU_ROLL@ @IMU_PITCH@ @IMU_YAW@"/>
+  </joint>
+</robot>

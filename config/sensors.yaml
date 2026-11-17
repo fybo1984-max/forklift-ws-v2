@@ -1,0 +1,331 @@
+schema_version: 1
+status: migrated_verified_baseline
+network: {subnet: 192.168.0.0/24, jetson_ip: 192.168.0.3}
+
+bringup:
+  # 本次有人值守循环启用已核验的只读传感器聚合链。
+  aggregate_runtime_enabled: true
+  field_acceptance_accepted: true
+  lifecycle_change_state_service: /forklift_sensors_runtime/change_state
+  diagnostics_topic: /forklift/diagnostics
+  # C32生产链现场实测时间戳滞后约0.5～0.6 s；与定位链统一使用0.75 s租约。
+  # 超时仍进入PARK等待，但正常雷达帧不能反复撤销整套循环的就绪状态。
+  evidence_timeout_s: 0.75
+  heartbeat_period_s: 0.10
+  rate_window_s: 1.00
+  maximum_future_skew_s: 0.05
+  minimum_rates_hz:
+    c32_raw_cloud: 5.0
+    c32_filtered_cloud: 5.0
+    c32_scan: 5.0
+    h30_raw_imu: 100.0
+    h30_conditioned_imu: 100.0
+    h30_health: 5.0
+    olei_scan: 10.0
+    olei_health: 5.0
+    d435i_cloud: 5.0
+    d435i_detector: 5.0
+    d435i_precision: 5.0
+  expected_nodes:
+    static_tf: /forklift_static_tf_publisher
+    c32_driver: /cx/lslidar_driver_node
+    c32_self_filter: /forklift_c32_self_filter
+    c32_scan_projection: /forklift_c32_scan_projection
+    h30_receiver: /forklift_h30_serial
+    h30_conditioner: /forklift_h30_imu_conditioner
+    olei_receiver: /forklift_olei_udp
+    d435i_driver: /forklift/d435i
+    d435i_detector: /forklift_d435i_pallet_detector
+    d435i_precision: /forklift_d435i_precision_observation
+
+c32:
+  role: localization_mapping_global_and_local_planning
+  # 原生UDP在本机45秒对照中保持约10Hz扫描，避免大点云默认传输丢帧。
+  dds_transport: udp
+  device_ip: 192.168.0.100
+  destination_ip: 192.168.0.3
+  msop_port: 2368
+  difop_port: 2369
+  frame_id: c32_link
+  raw_pointcloud_topic: /point_cloud_raw
+  filtered_pointcloud_topic: /point_cloud_self_filtered
+  scan_topic: /scan
+  scan_frame_id: c32_ground_scan
+  scan_ground_filter:
+    # 旧成功循环的二维扫描去地面边界。独立扫描分支保留3D障碍云。
+    enabled: true
+    output_topic: /point_cloud_scan_filtered
+    candidate_min_range_m: 2.0
+    candidate_max_range_m: 15.0
+    candidate_height_limit_m: 0.35
+    max_tilt_deg: 3.0
+    max_offset_m: 0.06
+    inlier_distance_m: 0.025
+    removal_distance_m: 0.04
+    minimum_inliers: 300
+    minimum_inlier_fraction: 0.40
+    minimum_span_m: 4.0
+    sample_limit: 2048
+    ransac_iterations: 96
+  driver_runtime:
+    # 官方驱动在本组合中只接收，已为现场循环联调启用；它不产生车辆输出。
+    enabled: true
+    lidar_type: CX
+    pcap: ""
+    packet_rate: 1695.0
+    add_multicast: false
+    group_ip: 224.1.1.2
+    use_time_service: false
+    # Verified C32/LIO-SAM timing contract: cloud stamp is the first point and
+    # each point carries a relative time offset.
+    use_first_point_time: true
+    use_absolute_time: false
+    min_range: 0.15
+    max_range: 200.0
+    # Mounting is represented once by the V2 static TF, never in the driver.
+    is_pretreatment: false
+    x_offset: 0.0
+    y_offset: 0.0
+    z_offset: 0.0
+    roll: 0.0
+    pitch: 0.0
+    yaw: 0.0
+    read_once: false
+    read_fast: false
+    repeat_delay: 0.0
+    filter_angle_file: ""
+    angle_disable_min: 0
+    angle_disable_max: 0
+    pcl_type: false
+    scan_num: 0
+    horizontal_angle_resolution: 0.18
+    # LaserScan remains owned by the separate reviewed projection chain.
+    publish_scan: false
+    is_MatrixTransformation: false
+    transform_main: []
+    transform_imu: []
+  pointcloud_to_scan:
+    # 官方投影链已为现场循环联调启用；它只消费C32点云，不启动CAN或车辆输出。
+    enabled: true
+    transform_tolerance_s: 0.05
+    queue_size: 1
+    min_height_m: 0.10
+    max_height_m: 2.10
+    angle_min_rad: -3.141592653589793
+    angle_max_rad: 3.141592653589793
+    # 0.2度使12m清理距离处相邻射线间隔约4.2cm，覆盖5cm地图栅格。
+    angle_increment_rad: 0.003490658503988659
+    scan_time_s: 0.10
+    range_min_m: 0.15
+    range_max_m: 30.0
+    use_inf: true
+    inf_epsilon_m: 1.0
+  base_xyz_m: [0.905497, 0.0, 2.279047]
+  base_rpy_rad: [0.0, 0.0, 1.5707963267948966]
+
+h30_imu:
+  role: localization_and_motion_feedback
+  frame_id: imu_link
+  raw_topic: /imu/data_raw
+  conditioned_topic: /imu/h30_conditioned
+  serial_port: /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B32028277-if00
+  baud_rate: 460800
+  serial_runtime:
+    # H30只读接收链已完成实包核验并为现场循环联调启用。
+    enabled: true
+    health_topic: /forklift/sensors/h30/health
+    data_bits: 8
+    stop_bits: 1
+    parity: none
+    flow_control: none
+    poll_period_ms: 1
+    max_read_bytes_per_cycle: 512
+    expected_rate_hz: 200.0
+    source_timeout_s: 3.0
+  base_xyz_m: [0.800911, 0.0, 1.420]
+  base_rpy_rad: [0.0, 0.0, 3.141592653589793]
+  position_status: x_provisional_axes_confirmed
+  insertion_gyro_bias_radps: [-0.000173467, 0.000492761, 0.0008085012213703133]
+
+d435i:
+  role: pallet_observation_and_optional_near_field_depth
+  enabled_during_transport: false
+  precision_docking_enabled: true
+  production_pipeline:
+    # 用户确认当前安装外参和既有标定参数继续有效。相机只向精靠提供观测，
+    # 不增加循环动作，也不参与定位、全局规划或运输段障碍判断。
+    enabled: true
+  frame_id: d435i_link
+  color_optical_frame_id: d435i_color_optical_frame
+  depth_optical_frame_id: d435i_depth_optical_frame
+  color_image_topic: /forklift/d435i/color/image_raw
+  color_camera_info_topic: /forklift/d435i/color/camera_info
+  depth_image_topic: /forklift/d435i/depth/image_rect_raw
+  depth_camera_info_topic: /forklift/d435i/depth/camera_info
+  pointcloud_topic: /forklift/d435i/depth/color/points
+  imu_topic: /forklift/d435i/imu
+  driver_runtime:
+    enabled: true
+    camera_namespace: forklift
+    camera_name: d435i
+    # 2026-10-26现场只读枚举核对，固件5.17.0.10。
+    serial_no: "348122072227"
+    usb_port_id: ""
+    device_type: d435i
+    base_frame_id: link
+    initial_reset: false
+    enable_color: true
+    color_profile: "0,0,0"
+    color_format: RGB8
+    enable_depth: true
+    depth_profile: "0,0,0"
+    depth_format: Z16
+    enable_infra: false
+    enable_infra1: false
+    enable_infra2: false
+    # 定位只使用H30。当前D435i的HID接口不可用，关闭未使用的IMU可避免
+    # 驱动反复报错；这不影响彩色、深度、点云或精靠观测。
+    enable_gyro: false
+    enable_accel: false
+    unite_imu_method: 0
+    enable_sync: false
+    publish_tf: true
+    tf_publish_rate_hz: 0.0
+    pointcloud_enabled: true
+    pointcloud_stream_filter: 2
+    pointcloud_stream_index_filter: 0
+    pointcloud_ordered: false
+    pointcloud_allow_no_texture_points: false
+    align_depth: false
+    diagnostics_period_s: 0.0
+    wait_for_device_timeout_s: -1.0
+    reconnect_timeout_s: 6.0
+  precision_observation:
+    # 用户实测相机前玻璃至托盘1178 mm、货叉尖至托盘100 mm；按用户提供的
+    # 约4.2 mm光学原点参考偏移换算为1182.2 mm，与配置1181.05 mm相差1.15 mm。
+    # 托盘近面在base_footprint中的最终许可目标为x=-0.555 m。
+    # 用户确认当前安装外参继续有效，目标几何和生产观测链已准入。
+    input_topic: /forklift/perception/pallet_face_observation
+    output_topic: /forklift/perception/precision_geometry_observation
+    expected_frame_id: base_footprint
+    source_timeout_s: 0.60
+    target_admitted: true
+    desired_face_longitudinal_m: -0.555
+    desired_face_lateral_m: 0.0
+    desired_face_yaw_rad: 0.0
+    evidence_status: field_accepted
+  pallet_detector:
+    # 这些值复现2026-09-07蓝色托盘静态点云观测；运行时仍必须得到
+    # 新鲜且有效的托盘几何，不能用历史观测或配置值代替当前证据。
+    input_frame_id: d435i_depth_optical_frame
+    output_frame_id: base_footprint
+    output_topic: /forklift/perception/pallet_face_observation
+    minimum_depth_m: 0.20
+    maximum_depth_m: 3.00
+    maximum_abs_lateral_m: 1.00
+    minimum_vertical_m: -0.20
+    maximum_vertical_m: 0.40
+    minimum_blue: 70
+    blue_to_red_ratio: 1.25
+    blue_to_green_ratio: 1.05
+    lateral_bin_m: 0.03
+    nearest_surface_quantile: 0.10
+    minimum_points_per_bin: 5
+    minimum_expected_fraction_per_bin: 0.10
+    minimum_lateral_bins: 8
+    minimum_pair_baseline_m: 0.54
+    plane_inlier_band_m: 0.05
+    edge_lower_quantile: 0.02
+    edge_upper_quantile: 0.98
+    minimum_points: 300
+    maximum_input_points: 500000
+    minimum_visible_width_m: 1.08
+    maximum_residual_std_m: 0.05
+  base_xyz_m: [0.626050, 0.0, 0.110671]
+  base_rpy_rad: [0.041268571963, -0.003917443866, 3.141592653589793]
+  extrinsic_status: field_revalidated_for_precision_use
+
+olei_near_field:
+  role: near_field_safety_only
+  localization_source: false
+  global_planning_source: false
+  # 三台OLEI用于弥补C32近盲区。生产循环启用近场停车：前后0.50 m、
+  # 侧向0.40 m；障碍移开并达到恢复距离后继续原任务。
+  collision_enabled: true
+  # 三台OLEI只用于近场安全，已核对身份、安装位置和接收链。
+  field_acceptance_accepted: true
+  udp_runtime:
+    # 三台OLEI只读接收链已完成身份/报文核验并为现场循环联调启用。
+    enabled: true
+    poll_period_ms: 5
+    max_datagrams_per_sensor_cycle: 8
+  protocol:
+    model: VBD1-10
+    version: 2
+    scan_frequency_rpm: 900
+    # 三台实机包头观测为893/900/906 rpm；容差只接受正常闭环转速波动。
+    scan_frequency_tolerance_rpm: 15
+    points_per_scan: 1800
+    distance_ratio: 1
+    range_min_m: 0.20
+    range_max_m: 10.0
+    timestamp_mode: uptime_ms
+  source_timeout_s: 0.30
+  # 前后距离从当前车辆/载荷外廓计算；50 cm停车、60 cm恢复，保留10 cm
+  # 回差，避免障碍物位于边界时连续停走。该调整不改变OLEI只负责近场安全的职责。
+  stop_distance_m: 0.50
+  resume_distance_m: 0.60
+  lateral_stop_distance_m: 0.40
+  lateral_resume_distance_m: 0.50
+  resume_clear_duration_s: 1.00
+  vehicle_self_filter_margin_m: 0.05
+  # 目标过滤由新鲜D435i实测托盘面定位。旧完整循环记录过目标角点最多
+  # 10.5 cm跨传感器跳动，本次现场也测得7.6 cm，因此沿用11 cm目标专用
+  # 上限；禁止使用地图pose或25 cm扩边吞掉托盘旁人员和其他异物。
+  target_pallet_exclusion_margin_m: 0.11
+  sensors:
+    - name: front_left
+      device_ip: 192.168.0.17
+      destination_ip: 192.168.0.3
+      destination_port: 2371
+      frame_id: olei_front_left
+      topic: /forklift/olei/front_left/scan
+      health_topic: /forklift/olei/front_left/health
+      base_xyz_m: [1.0, 0.4, 0.05]
+      base_rpy_rad: [0.0, 0.0, 0.7627176097677819]
+      inverted: true
+      fixed_echo_sectors_deg_m: [[115.0, 123.4, 0.59, 0.64]]
+    - name: front_right
+      device_ip: 192.168.0.16
+      destination_ip: 192.168.0.3
+      destination_port: 2370
+      frame_id: olei_front_right
+      topic: /forklift/olei/front_right/scan
+      health_topic: /forklift/olei/front_right/health
+      base_xyz_m: [1.0, -0.4, 0.05]
+      base_rpy_rad: [0.0, 0.0, -0.8434478143187797]
+      inverted: true
+      fixed_echo_sectors_deg_m:
+        - [-121.0, -118.6, 0.53, 0.90]
+        # 现场净空连续扫描确认：该窄角度射线随扫描在0.551～0.722 m跳动，
+        # 但始终固定在车体坐标同一径向线上；距离上限与另一侧同类结构回波一致。
+        - [118.4, 119.4, 0.53, 0.90]
+        - [108.4, 118.4, 1.70, 2.26]
+        # 11月16日现场确认空旷，35帧同扇区回波缩短到1.507～1.662 m。
+        # 仅补112.8～118.4°实测带及边界量化余量，较近外物仍参与停车。
+        - [112.6, 118.5, 1.49, 1.70]
+      # 现场连续观测到车体固定回波沿此框下缘延伸到y=-0.0204 m；仅将
+      # 下界收至-0.03 m。11月13日现场确认的119.8°/0.55m车体回波位于
+      # (1.17475, 0.12150)m；上缘0.14m覆盖相邻0.2°射线和1cm距离量化。
+      fixed_echo_boxes_base_m: [[1.11, 1.18, -0.03, 0.14]]
+    - name: fork
+      device_ip: 192.168.0.18
+      destination_ip: 192.168.0.3
+      destination_port: 2372
+      frame_id: olei_fork
+      topic: /forklift/olei/fork/scan
+      health_topic: /forklift/olei/fork/health
+      base_xyz_m: [0.67605, 0.0, 0.150671]
+      base_rpy_rad: [0.0, 0.0, 3.116739165041394]
+      inverted: false
+      fixed_echo_sectors_deg_m: []
